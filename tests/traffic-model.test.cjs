@@ -3,13 +3,13 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const source=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const drawing=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
-function setup(count=50){
- const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':'',textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
+function setup(count=50,mode='manual'){
+ const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:'',dataset:{},textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
  const context={document:{getElementById:element,addEventListener(){},createElement(){return{click(){}}}},performance:{now:()=>0},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame(){},Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test'},revokeObjectURL(){}},setTimeout:fn=>fn(),console};vm.createContext(context);
- const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,downloadRun,render,makeCar,RULES,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
+ const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,downloadRun,render,makeCar,RULES,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
  vm.runInContext(source.replace('reset();requestAnimationFrame(frame);','reset();'+exportCode),context);context.test.downloads=downloads;return context.test;
 }
-function step(a,s,n){for(let i=0;i<Math.round(n/.05);i++)a.advance(s,.05);}
+function step(a,s,n,automatic=false){for(let i=0;i<Math.round(n/.05);i++)a.advance(s,.05,automatic);}
 function empty(a){const s=a.initial();for(const key in s.q)s.q[key]=[];s.adaptive=true;return s;}
 // Fixed/adaptive equality before activation, conservation, signal transitions, green limits, wait accounting.
 const results=[];let measuredReasons=new Set();
@@ -73,3 +73,61 @@ if(process.argv.includes('--json'))fs.writeFileSync(require('node:path').join(__
   console.log('PASS: live CSV contains both models and activation time; embedded comparison CSV matches the new results.');
  }).catch(error=>{console.error(error);process.exitCode=1;});
 }
+
+{
+ const a=setup(7,'auto');
+ a.setArrivals([]);
+ for(let i=0;i<1200;i++)a.tick();
+ const {fixed,smart,activationTime}=a.state();
+ assert.deepEqual(smart,fixed,'a short queue must keep fixed timing');
+ assert.equal(activationTime,null);
+}
+{
+ const a=setup(50,'auto');
+ for(let i=0;i<159;i++)a.tick();
+ assert.equal(a.state().smart.detector.armed,false);
+ a.tick();
+ assert.equal(a.state().activationTime,8);
+ assert.equal(a.state().smart.detector.armed,true);
+ assert.equal(a.state().smart.phase,a.state().fixed.phase,'alert may not interrupt another green');
+ while(a.state().t<62)a.tick();
+ assert.equal(a.state().fixed.phase,7,'baseline ends the scheduled right green');
+ assert.equal(a.state().smart.phase,6);
+ assert.ok(a.state().smart.log.some(e=>e.code==='auto-extend'));
+ const waitingCar=a.state().smart.q.bottomLeft[0];
+ waitingCar.redWait=45;
+ a.tick();
+ assert.equal(a.state().smart.phase,7);
+ assert.match(a.state().smart.log[0].message,/45 秒/);
+ while(a.state().t<600)a.tick();
+ assert.equal(a.state().smart.detector.armed,false);
+}
+{
+ const a=setup(50,'auto');a.setBlocked(true);
+ for(let i=0;i<1250;i++)a.tick();
+ const {fixed,smart}=a.state();
+ assert.equal(smart.phase,7);
+ assert.equal(smart.q.right.length,fixed.q.right.length);
+ assert.equal(smart.q.right[0].turn,true);
+ assert.equal(smart.q.right[0].d,0);
+ assert.ok(smart.log.some(e=>e.code==='auto-stop'&&e.message.includes('出口堵塞')));
+ assert.ok(!smart.log.some(e=>e.code==='auto-extend'));
+}
+{
+ const a=setup(50,'auto');
+ const s=a.initial();
+ step(a,s,7.95,true);
+ s.q.right=[];
+ step(a,s,.05,true);
+ assert.equal(s.detector.armed,false,'brief warning must not activate');
+ s.q.right=a.initial().q.right;
+ step(a,s,8,true);
+ assert.equal(s.detector.armed,true);
+ s.q.right=[];
+ step(a,s,4.95,true);
+ assert.equal(s.detector.armed,true,'brief gaps must not clear the warning');
+ step(a,s,.05,true);
+ assert.equal(s.detector.armed,false);
+ assert.equal(s.log[0].code,'cleared');
+}
+console.log('PASS: automatic queue alert, timed engagement and recovery, right-only extension, blocked exit, and waiting limit.');
