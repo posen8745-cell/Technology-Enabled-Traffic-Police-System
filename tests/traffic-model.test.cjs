@@ -4,7 +4,19 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 const source=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const drawing=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 function setup(count=50,mode='manual',timing='city'){
- const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:id==='signalTiming'?timing:'',dataset:{},textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
+ const dom={},downloads=[];
+ function element(id){
+  return dom[id]??={
+   value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:id==='signalTiming'?timing:'',
+   dataset:{},textContent:'',innerHTML:'',
+   classList:{toggle(){}},
+   addEventListener(type,handler){this[type]=handler;},
+   focus(){this.focused=true;},
+   scrollIntoView(){this.scrolled=true;},
+   getBoundingClientRect(){return{width:900,height:612};},
+   getContext(){return drawing;}
+  };
+ }
  const context={document:{getElementById:element,addEventListener(){},createElement(){return{click(){}}}},performance:{now:()=>0},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame(){},Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test'},revokeObjectURL(){}},setTimeout:fn=>fn(),console};vm.createContext(context);
  const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,RIGHT_EXTENSION,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
  vm.runInContext(source.replace('reset();requestAnimationFrame(frame);','reset();'+exportCode),context);context.test.downloads=downloads;return context.test;
@@ -218,3 +230,36 @@ if(process.argv.includes('--json'))fs.writeFileSync(dataPath,JSON.stringify(resu
 else assert.deepEqual(results,JSON.parse(fs.readFileSync(dataPath,'utf8')));
 console.log('PASS: nominal cycle, startup, headway, speed limits, and reproducible 10-minute results.');
 console.log(JSON.stringify(results,null,2));
+
+{
+ const a=setup(40,'auto','standard');
+ for(let i=0;i<800;i++)a.tick();
+ const before=a.state();
+ a.dom('finishRun').click();
+ const after=a.state();
+ const expected=results.standard.find(row=>row.initial===40);
+ assert.equal(after.smart,before.smart,'jump must continue the selected run');
+ assert.equal(after.activationTime,before.activationTime);
+ assert.equal(after.t,600);
+ assert.equal(a.dom('clock').textContent,'10:00');
+ assert.equal(a.dom('smartWait').textContent,expected.smartAverage.toFixed(1)+' 秒');
+ assert.equal(a.dom('fixedWarning').textContent,expected.fixedWarning.toFixed(1)+' 秒');
+ assert.equal(a.dom('runSummary').textContent,'10 分鐘模擬結果');
+ assert.ok(a.dom('runSummary').focused&&a.dom('runSummary').scrolled);
+ const previous=JSON.stringify(after);
+ a.dom('finishRun').click();
+ assert.equal(JSON.stringify(a.state()),previous,'jumping again at the end must not change the results');
+ a.reset();
+ assert.equal(a.dom('runSummary').textContent,'整段停等比較');
+}
+{
+ const a=setup(20,'manual','standard');
+ a.dom('finishRun').click();
+ assert.equal(a.state().t,600);
+ assert.equal(a.state().activationTime,null);
+ assert.equal(a.dom('manualRunNote').hidden,false);
+ assert.equal(a.dom('activate').disabled,true);
+ a.dom('activate').click();
+ assert.equal(a.state().activationTime,null,'finished manual runs cannot activate retroactively');
+}
+console.log('PASS: result shortcut preserves the run, lands at 10:00, and handles unstarted manual mode.');
