@@ -6,7 +6,7 @@ const drawing=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true
 function setup(count=50,mode='manual',timing='city'){
  const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:id==='signalTiming'?timing:'',dataset:{},textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
  const context={document:{getElementById:element,addEventListener(){},createElement(){return{click(){}}}},performance:{now:()=>0},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame(){},Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test'},revokeObjectURL(){}},setTimeout:fn=>fn(),console};vm.createContext(context);
- const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
+ const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,RIGHT_EXTENSION,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
  vm.runInContext(source.replace('reset();requestAnimationFrame(frame);','reset();'+exportCode),context);context.test.downloads=downloads;return context.test;
 }
 function step(a,s,n,automatic=false){for(let i=0;i<Math.round(n/.05);i++)a.advance(s,.05,automatic);}
@@ -143,6 +143,7 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
  s.adaptive=false;
  const {TRAFFIC, TIMINGS, RULES}=a;
  const nominalCycle=greens=>Object.values(greens).reduce((sum,seconds)=>sum+seconds,0)+3*(RULES.yellow+RULES.allRed);
+ assert.equal(nominalCycle(TIMINGS.standard),88);
  assert.equal(nominalCycle(TIMINGS.city),188);
  assert.equal(nominalCycle(TIMINGS.long),238);
  s.q.right=Array.from({length:8},(_,i)=>a.makeCar(i*TRAFFIC.queueSpacing,i%2===0));
@@ -162,8 +163,32 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
  assert.ok(straight.speed>turning.speed,'turning is slower than going straight');
 }
 
+{
+ const a=setup(50,'auto','standard');
+ const {fixed,smart}=a.state();
+ while(fixed.phase!==7&&a.state().t<150){
+  assert.equal(fixed.phase,smart.phase,'standard timing does not change other directions');
+  a.tick();
+ }
+ assert.equal(fixed.phase,7);
+ assert.equal(smart.phase,6,'the right green is extended while the queue remains long');
+ assert.ok(smart.log.some(e=>e.code==='auto-extend'));
+ const waitingCar=smart.q.bottomRight[0];
+ waitingCar.redWait=a.RIGHT_EXTENSION.otherWaitLimit;
+ a.tick();
+ assert.equal(smart.phase,7,'another direction waiting too long ends the extension');
+}
+{
+ const a=setup(50,'auto','standard');
+ a.setBlocked(true);
+ const {fixed,smart}=a.state();
+ while(fixed.phase!==7&&a.state().t<150)a.tick();
+ assert.equal(smart.phase,7);
+ assert.ok(!smart.log.some(e=>e.code==='auto-extend'));
+}
+
 const results={};
-for(const timing of ['city','long']){
+for(const timing of ['standard','city','long']){
  results[timing]=[];
  for(const count of [7,20,50]){
   const a=setup(count,'auto',timing);
