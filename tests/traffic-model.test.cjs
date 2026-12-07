@@ -3,7 +3,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const source=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const drawing=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
-function setup(count=50,mode='manual',timing='city'){
+const timingOptions=html.match(/<select id="signalTiming">([\s\S]*?)<\/select>/)[1];
+const defaultTiming=timingOptions.match(/<option value="([^"]+)" selected>/)[1];
+function setup(count=50,mode='manual',timing=defaultTiming){
  const dom={},downloads=[];
  function element(id){
   return dom[id]??={
@@ -92,7 +94,7 @@ console.log('PASS: conservation, shared arrivals, waiting, phase clearance, min/
  assert.deepEqual(smart,fixed,'a short queue must keep fixed timing');
  assert.equal(activationTime,null);
 }
-for(const timing of ['standard','city','long']){
+for(const timing of ['standard','double','quadruple']){
  const a=setup(40,'auto',timing);
  for(let i=0;i<159;i++)a.tick();
  assert.equal(a.state().smart.detector.armed,false);
@@ -156,8 +158,8 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
  const {TRAFFIC, TIMINGS, RULES}=a;
  const nominalCycle=greens=>Object.values(greens).reduce((sum,seconds)=>sum+seconds,0)+3*(RULES.yellow+RULES.allRed);
  assert.equal(nominalCycle(TIMINGS.standard),88);
- assert.equal(nominalCycle(TIMINGS.city),188);
- assert.equal(nominalCycle(TIMINGS.long),238);
+ assert.equal(nominalCycle(TIMINGS.double),158);
+ assert.equal(nominalCycle(TIMINGS.quadruple),298);
  s.q.right=Array.from({length:8},(_,i)=>a.makeCar(i*TRAFFIC.queueSpacing,i%2===0));
  a.enter(s,6);
  step(a,s,1.95);
@@ -195,8 +197,29 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
  assert.ok(!smart.log.some(e=>e.code==='auto-extend'));
 }
 
+{
+ const a=setup(40,'auto');
+ const cases=[
+  ['standard', '1 倍｜25／20／25 秒', '25', 88],
+  ['double', '2 倍｜50／40／50 秒', '50', 158],
+  ['quadruple', '4 倍｜100／80／100 秒', '100', 298]
+ ];
+ assert.equal(defaultTiming,'double');
+ assert.equal(a.state().smart.remaining,50);
+ for(const [timing,label,branch,cycle] of cases){
+  assert.ok(timingOptions.includes(`${label}</option>`));
+  a.dom('signalTiming').value=timing;
+  a.dom('signalTiming').change();
+  assert.equal(a.state().t,0);
+  assert.equal(a.state().smart.remaining,Number(branch));
+  assert.ok(a.dom('timingSummary').textContent.includes(`一輪 ${cycle} 秒`));
+  a.dom('finishRun').click();
+  assert.equal(a.dom('clock').textContent,'10:00');
+ }
+}
+
 const results={};
-for(const timing of ['standard','city','long']){
+for(const timing of ['standard','double','quadruple']){
  results[timing]=[];
  for(const count of [7,20,40,50]){
   const a=setup(count,'auto',timing);
