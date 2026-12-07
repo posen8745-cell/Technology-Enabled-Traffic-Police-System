@@ -80,8 +80,8 @@ console.log('PASS: conservation, shared arrivals, waiting, phase clearance, min/
  assert.deepEqual(smart,fixed,'a short queue must keep fixed timing');
  assert.equal(activationTime,null);
 }
-for(const timing of ['city','long']){
- const a=setup(50,'auto',timing);
+for(const timing of ['standard','city','long']){
+ const a=setup(40,'auto',timing);
  for(let i=0;i<159;i++)a.tick();
  assert.equal(a.state().smart.detector.armed,false);
  a.tick();
@@ -93,12 +93,12 @@ for(const timing of ['city','long']){
  assert.equal(smart.phase,6);
  assert.notEqual(fixed.phase,6,'right green begins earlier when unused green was shortened');
  assert.ok(smart.log.some(e=>e.code==='auto-early'));
- assert.equal(smart.remaining,100);
+ assert.equal(smart.remaining,a.fixedGreen[6]);
  while(smart.phase===6&&a.state().t<250)a.tick();
  assert.equal(smart.phase,7);
 }
 {
- const a=setup(50,'auto');
+ const a=setup(50,'auto','standard');
  a.setBlocked(true);
  for(let i=0;i<4600;i++)a.tick();
  const {fixed,smart}=a.state();
@@ -165,18 +165,14 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
 
 {
  const a=setup(50,'auto','standard');
- const {fixed,smart}=a.state();
- while(fixed.phase!==7&&a.state().t<150){
-  assert.equal(fixed.phase,smart.phase,'standard timing does not change other directions');
-  a.tick();
- }
- assert.equal(fixed.phase,7);
- assert.equal(smart.phase,6,'the right green is extended while the queue remains long');
- assert.ok(smart.log.some(e=>e.code==='auto-extend'));
- const waitingCar=smart.q.bottomRight[0];
- waitingCar.redWait=a.RIGHT_EXTENSION.otherWaitLimit;
- a.tick();
- assert.equal(smart.phase,7,'another direction waiting too long ends the extension');
+ const s=a.initial();
+ a.enter(s,6);
+ step(a,s,a.fixedGreen[6],true);
+ assert.equal(s.phase,6,'the right green is extended while the queue remains long');
+ assert.ok(s.log.some(e=>e.code==='auto-extend'));
+ s.q.bottomRight=[{...a.makeCar(0),redWait:a.RIGHT_EXTENSION.otherWaitLimit}];
+ step(a,s,.05,true);
+ assert.equal(s.phase,7,'another direction waiting too long ends the extension');
 }
 {
  const a=setup(50,'auto','standard');
@@ -190,7 +186,7 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, early r
 const results={};
 for(const timing of ['standard','city','long']){
  results[timing]=[];
- for(const count of [7,20,50]){
+ for(const count of [7,20,40,50]){
   const a=setup(count,'auto',timing);
   for(let i=0;i<12000;i++){
    const previous=[a.state().fixed.phase,a.state().smart.phase];

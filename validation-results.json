@@ -4,37 +4,49 @@
       "initial": 7,
       "arrivals": 138,
       "fixedAverage": 26.1,
-      "smartAverage": 26.1,
+      "smartAverage": 24.4,
       "fixedMax": 64.2,
-      "smartMax": 64.2,
+      "smartMax": 66.4,
       "fixedWarning": 194.5,
-      "smartWarning": 194.5,
+      "smartWarning": 163.7,
       "fixedBranchAverage": 24.4,
-      "smartBranchAverage": 24.4
+      "smartBranchAverage": 21.8
     },
     {
       "initial": 20,
       "arrivals": 138,
       "fixedAverage": 41,
-      "smartAverage": 41,
+      "smartAverage": 31.7,
       "fixedMax": 123.2,
-      "smartMax": 123.2,
+      "smartMax": 105.6,
       "fixedWarning": 454.6,
-      "smartWarning": 454.6,
+      "smartWarning": 294.1,
       "fixedBranchAverage": 23.5,
-      "smartBranchAverage": 23.5
+      "smartBranchAverage": 22.1
+    },
+    {
+      "initial": 40,
+      "arrivals": 138,
+      "fixedAverage": 71,
+      "smartAverage": 48.6,
+      "fixedMax": 179.8,
+      "smartMax": 122.6,
+      "fixedWarning": 568,
+      "smartWarning": 464.5,
+      "fixedBranchAverage": 23.7,
+      "smartBranchAverage": 22.3
     },
     {
       "initial": 50,
       "arrivals": 138,
       "fixedAverage": 83.5,
-      "smartAverage": 70.6,
+      "smartAverage": 54.6,
       "fixedMax": 228.3,
-      "smartMax": 187.6,
+      "smartMax": 154.2,
       "fixedWarning": 594.3,
-      "smartWarning": 530.7,
+      "smartWarning": 480.1,
       "fixedBranchAverage": 23.2,
-      "smartBranchAverage": 26.5
+      "smartBranchAverage": 24.1
     }
   ],
   "city": [
@@ -61,6 +73,18 @@
       "smartWarning": 193.7,
       "fixedBranchAverage": 59.3,
       "smartBranchAverage": 58.2
+    },
+    {
+      "initial": 40,
+      "arrivals": 138,
+      "fixedAverage": 51.3,
+      "smartAverage": 49,
+      "fixedMax": 154.8,
+      "smartMax": 153.8,
+      "fixedWarning": 219.2,
+      "smartWarning": 198.5,
+      "fixedBranchAverage": 59.1,
+      "smartBranchAverage": 61.8
     },
     {
       "initial": 50,
@@ -99,6 +123,18 @@
       "smartWarning": 225.9,
       "fixedBranchAverage": 61,
       "smartBranchAverage": 55.2
+    },
+    {
+      "initial": 40,
+      "arrivals": 138,
+      "fixedAverage": 71.9,
+      "smartAverage": 50.7,
+      "fixedMax": 176.2,
+      "smartMax": 169.7,
+      "fixedWarning": 401.4,
+      "smartWarning": 250.2,
+      "fixedBranchAverage": 61,
+      "smartBranchAverage": 57.8
     },
     {
       "initial": 50,
