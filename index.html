@@ -13,23 +13,23 @@
 .detector-status{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;background:#18243a;color:#d7e2f6;font-size:14px;line-height:1.5}.detector-status[data-warning="true"]{background:#493516;color:#ffe1a0}.detector-status strong{white-space:nowrap}.scenario-toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:12px 0;color:var(--text)}.scenario-toggle input{accent-color:var(--green)}
 </style></head>
 <body><main>
-<header><div><div class="kicker">科技交警 · T 字路口車流示範</div><h1>先看車流，再決定綠燈多幾秒。</h1><p class="intro">平常照固定秒數。右方車隊持續排到警戒線時，再看出口與其他方向的停等，決定要不要延長綠燈。</p><a class="tl-entry" href="#traffic-learning">查看「發現問題 → 修改 → 驗證」紀錄 ↓</a></div><div class="time">模擬時間<b id="clock">00:00</b></div></header><div class="mobile-controls"><button id="mobileActivate" class="primary">切換看自動疏導</button><button id="mobileToggle">暫停</button></div>
-<div class="layout"><section class="card" aria-label="原有 T 字路口與車輛動畫"><div class="road-top"><span class="badge" id="viewLabel">目前畫面：固定秒數</span><span id="phaseText">支線綠燈</span></div><div class="detector-status" id="detectorStatus"><strong>右方車輛偵測（模擬）</strong><span id="detectorText">監測中</span></div><div class="canvasWrap"><canvas id="c" role="img" aria-label="完整 T 字路口，含左右來車、下方來車、車輛轉彎、斑馬線、紅綠燈和右方車隊警戒線"></canvas></div><div class="canvas-note"><div class="legend"><span><i></i>主線直行車</span><span><i></i>主線轉彎車</span><span><i></i>支線來車</span></div>車隊採縮略顯示：左側顯示前 3 輛、右側前 5 輛，標籤列出其餘車數。後方車輛會陸續補上，後續來車也持續加入。</div><div class="steps"><span><b>①</b>監測車數與停等</span><span><b>②</b>決定延長或換邊</span><span><b>③</b>比較車隊變化</span></div><section class="flow-monitor" aria-labelledby="monitor-title"><div class="monitor-head"><h2 id="monitor-title">路口車流量監測器</h2><span id="monitorMode">固定秒數 · 模擬資料</span></div><p>監測數值跟隨目前畫面。右方警戒線也會計入低速跟車與畫面外的排隊車輛。</p><div class="monitor-scroll"><table><caption class="sr">目前畫面各方向的模擬監測數值</caption><thead><tr><th scope="col">來車方向</th><th scope="col">待通行</th><th scope="col">當下停住</th><th scope="col">近 60 秒到車</th><th scope="col">紅燈停等最久</th></tr></thead><tbody id="monitorRows"></tbody></table></div><p class="monitor-help">待通行含正在接近的車；「紅燈停等」只計停住且未獲綠燈的連續時間。近 60 秒到車不含起始車隊，未滿 60 秒時只計已經過的時間。固定配時一輪約 100 秒。車輛直行最高 30 km/h、轉彎最高 18 km/h，同車道最快每 2 秒放行一輛。這些是市區情境的模擬設定。</p><details class="rules"><summary>什麼時候延長？什麼時候換邊？</summary><p><strong>警戒線自動疏導：</strong>右方車尾連續 8 秒排到警戒線才準備介入。等右方綠燈原定 38 秒用完，若左轉出口暢通且其他方向未等滿 90 秒，每次延長最多 3 秒。車隊縮回警戒線內連續 5 秒，就恢復固定秒數。</p><p><strong>手動啟動後的疏導規則：</strong></p><ol><li>先放行最短綠燈：主線 15 秒、支線 12 秒。</li><li>還有車，且別的方向未連續紅燈停等 90 秒：每次延長 3 秒。</li><li>車隊清空，或達綠燈上限（主線 50 秒、支線 30 秒），或另一邊紅燈停等達 90 秒：結束綠燈。</li><li>經 3 秒黃燈、至少 3 秒全紅並確認路口清空，再換邊。等太久的方向優先，其他有車方向輪流放行，無車方向略過。</li></ol><p>90 秒是觸發換邊的門檻，不保證在第 90 秒就變綠燈；還要完成最短綠燈、黃燈與全紅。這些是模擬參數。</p></details><div class="decision-history"><h3>最近的程式判斷</h3><ol id="decisionLog"><li>啟動程式疏導後顯示紀錄。</li></ol></div></section></section>
+<header><div><div class="kicker">科技交警 · T 字路口車流示範</div><h1>右方車隊排太長，怎麼早一點放行？</h1><p class="intro">平常照固定秒數。右方車隊持續排到警戒線時，再看出口與其他方向的停等，找出其他方向有沒有空等的綠燈，讓右方早一點通行。</p><a class="tl-entry" href="#traffic-learning">查看「發現問題 → 修改 → 驗證」紀錄 ↓</a></div><div class="time">模擬時間<b id="clock">00:00</b></div></header><div class="mobile-controls"><button id="mobileActivate" class="primary">切換看自動疏導</button><button id="mobileToggle">暫停</button></div>
+<div class="layout"><section class="card" aria-label="原有 T 字路口與車輛動畫"><div class="road-top"><span class="badge" id="viewLabel">目前畫面：固定秒數</span><span id="phaseText">支線綠燈</span></div><div class="detector-status" id="detectorStatus"><strong>右方車輛偵測（模擬）</strong><span id="detectorText">監測中</span></div><div class="canvasWrap"><canvas id="c" role="img" aria-label="完整 T 字路口，含左右來車、下方來車、車輛轉彎、斑馬線、紅綠燈和右方車隊警戒線"></canvas></div><div class="canvas-note"><div class="legend"><span><i></i>主線直行車</span><span><i></i>主線轉彎車</span><span><i></i>支線來車</span></div>車隊採縮略顯示：左側顯示前 3 輛、右側前 5 輛，標籤列出其餘車數。後方車輛會陸續補上，後續來車也持續加入。</div><div class="steps"><span><b>①</b>監測車數與停等</span><span><b>②</b>找出可提早換燈的時機</span><span><b>③</b>比較車隊變化</span></div><section class="flow-monitor" aria-labelledby="monitor-title"><div class="monitor-head"><h2 id="monitor-title">路口車流量監測器</h2><span id="monitorMode">固定秒數 · 模擬資料</span></div><p>監測數值跟隨目前畫面。右方警戒線也會計入低速跟車與畫面外的排隊車輛。</p><div class="monitor-scroll"><table><caption class="sr">目前畫面各方向的模擬監測數值</caption><thead><tr><th scope="col">來車方向</th><th scope="col">待通行</th><th scope="col">當下停住</th><th scope="col">近 60 秒到車</th><th scope="col">紅燈停等最久</th></tr></thead><tbody id="monitorRows"></tbody></table></div><p class="monitor-help">待通行含正在接近的車；「紅燈停等」只計停住且未獲綠燈的連續時間。近 60 秒到車不含起始車隊，未滿 60 秒時只計已經過的時間。右方綠燈 100 秒。左方與支線各 35 秒時，一輪原定 188 秒；各 60 秒時，一輪原定 238 秒，作為長配時比較情境。車輛直行最高 30 km/h、轉彎最高 18 km/h，同車道最快每 2 秒放行一輛。這些是市區情境的模擬設定。</p><details class="rules"><summary>警戒線到了，什麼時候換燈？</summary><p><strong>警戒線自動疏導：</strong>右方車尾連續 8 秒排到警戒線才準備介入。出口暢通時，左方或支線先放行至少 30 秒，若附近連續 2 秒沒有準備通過的車，才提早換燈。右方綠燈為 100 秒，方向順序照常。車隊縮回警戒線內連續 5 秒，後續恢復原定配時。</p><p><strong>手動啟動後的疏導規則：</strong></p><ol><li>先放行最短綠燈：主線 15 秒、支線 12 秒。</li><li>還有車，且別的方向未連續紅燈停等 90 秒：每次延長 3 秒。</li><li>車隊清空，或達綠燈上限（主線 50 秒、支線 30 秒），或另一邊紅燈停等達 90 秒：結束綠燈。</li><li>經 3 秒黃燈、至少 3 秒全紅並確認路口清空，再換邊。等太久的方向優先，其他有車方向輪流放行，無車方向略過。</li></ol><p>90 秒是觸發換邊的門檻，不保證在第 90 秒就變綠燈；還要完成最短綠燈、黃燈與全紅。這些是模擬參數。</p></details><div class="decision-history"><h3>最近的程式判斷</h3><ol id="decisionLog"><li>啟動程式疏導後顯示紀錄。</li></ol></div></section></section>
 <aside class="card panel"><div class="start"><h2>讓程式幫忙疏導</h2><p>左側直行較少；右側左轉多於直行，約為 2：1。左側顯示前 3 輛、右側前 5 輛，後方車數仍完整計算。</p><div class="speed-row" style="margin-bottom:12px"><label for="initialQueue">主線初始總排隊</label><select id="initialQueue"><option value="7">7 輛</option><option value="20">20 輛</option><option value="50" selected>50 輛</option></select></div><div class="speed-row"><label for="controlMode">疏導方式</label><select id="controlMode"><option value="auto">警戒線自動疏導</option><option value="manual">手動啟動</option></select></div>
+<div class="speed-row"><label for="signalTiming">原定配時</label><select id="signalTiming"><option value="city">右 100 秒／其餘各 35 秒</option><option value="long">右 100 秒／其餘各 60 秒</option></select></div>
 <label class="scenario-toggle"><input type="checkbox" id="blockedExit">模擬右方左轉出口堵塞</label>
 <button class="primary" id="activate">切換看自動疏導</button><button class="secondary" id="viewFixed">切換看固定秒數</button></div>
 <div class="status"><b id="statusTitle">目前：固定秒數</b><span id="decision">主線已有車隊，支線仍照原定秒數放行。</span><div id="greenProgress" class="green-progress"></div></div>
-<div class="metrics"><div class="metric"><label>主線待通行</label><strong id="mainQ">50</strong><small>輛</small></div><div class="metric"><label>支線待通行</label><strong id="branchQ">2</strong><small>輛</small></div><div class="metric"><label>本次核給剩餘</label><strong id="remaining">20</strong><small>秒</small></div><div class="metric"><label>已放行車輛</label><strong id="passed">0</strong><small>輛</small></div></div>
+<div class="metrics"><div class="metric"><label>主線待通行</label><strong id="mainQ">50</strong><small>輛</small></div><div class="metric"><label>支線待通行</label><strong id="branchQ">2</strong><small>輛</small></div><div class="metric"><label>本次核給剩餘</label><strong id="remaining">35</strong><small>秒</small></div><div class="metric"><label>已放行車輛</label><strong id="passed">0</strong><small>輛</small></div></div>
 <div class="compare"><p>同一批車流 · 同一時間比較主線車數</p><div class="comparison-line"><span>固定秒數</span><strong id="fixedQ">50 輛</strong></div><div class="comparison-line"><span>程式控制</span><strong class="good" id="smartQ">尚未啟動</strong></div></div>
-<div class="wait-compare"><h3>整段停等比較</h3><table><thead><tr><th>控制方式</th><th>平均停等</th><th>最久停等</th></tr></thead><tbody><tr><th scope="row">固定秒數</th><td id="fixedWait">0 秒</td><td id="fixedMax">0 秒</td></tr><tr><th scope="row">程式控制</th><td id="smartWait">未啟動</td><td id="smartMax">未啟動</td></tr></tbody></table><p>平均＝全部已到達車輛的累積停住時間 ÷ 車輛數，含尚未放行及零停等車輛；不是行程時間。</p><button id="downloadRun" class="secondary">下載本次監測 CSV</button></div><div class="result" id="result">先看車隊，再按「啟動程式疏導」。</div><div class="control-row"><button id="toggle">暫停</button><button id="reset">重新塞車示範</button></div><div class="speed-row"><label for="speed">播放速度</label><select id="speed"><option value="1" selected>1 倍速</option><option value="3">3 倍速</option><option value="6">6 倍速</option></select></div></aside></div>
+<div class="wait-compare"><h3>整段停等比較</h3><table><thead><tr><th>控制方式</th><th>平均停等</th><th>最久停等</th></tr></thead><tbody><tr><th scope="row">固定秒數</th><td id="fixedWait">0 秒</td><td id="fixedMax">0 秒</td></tr><tr><th scope="row">程式控制</th><td id="smartWait">未啟動</td><td id="smartMax">未啟動</td></tr></tbody></table><p>平均＝全部已到達車輛的累積停住時間 ÷ 車輛數，含尚未放行及零停等車輛；不是行程時間。</p><table><caption>警戒線與支線</caption><thead><tr><th scope="col">指標</th><th scope="col">固定</th><th scope="col">疏導</th></tr></thead><tbody><tr><th scope="row">右方車尾達線累計</th><td id="fixedWarning">0 秒</td><td id="smartWarning">0 秒</td></tr><tr><th scope="row">支線平均停等</th><td id="fixedBranchWait">0 秒</td><td id="smartBranchWait">0 秒</td></tr></tbody></table><button id="downloadRun" class="secondary">下載本次監測 CSV</button></div><div class="result" id="result">先看車隊，再按「啟動程式疏導」。</div><div class="control-row"><button id="toggle">暫停</button><button id="reset">重新塞車示範</button></div><div class="speed-row"><label for="speed">播放速度</label><select id="speed"><option value="1" selected>1 倍速</option><option value="3">3 倍速</option><option value="6">6 倍速</option></select></div></aside></div>
 <section class="tl-case tl-app" id="traffic-learning" aria-label="交通模擬學習與檢查紀錄"><div class="tl-intro"><span class="tl-label">發現問題 → 修改 → 驗證</span><h2>從家附近塞車，想到依車數調整紅綠燈</h2><p>上下學經過家附近 T 字路口時，我常看到車輛排隊。我想知道：如果車多的方向還在等紅燈，另一邊只有少量車輛，能不能用程式依車數調整綠燈時間？</p><p>我先提出路口情境與想呈現的效果，再請 AI 完成網頁模擬。我查看畫面後繼續提出修改，包括保留原本路口、減少畫面車輛、納入後方車隊，以及調整左右車流比例。</p></div>
-<div class="tl-two"><article class="tl-card"><span class="tl-label">01 / 我的參與</span><h3>把生活觀察說成具體需求</h3><p>我指出右方左轉與左方直行會交會，也補充主線後方可能還有 50 輛、左側直行較少、右側左轉多於直行。這些回饋讓模擬的情境更接近我想討論的問題。</p><p>網頁、動畫與控制程式由 AI 依需求完成。我主要負責想法、情境、查看結果與回饋修改，還不是獨立完成全部程式。</p></article><article class="tl-card"><span class="tl-label">02 / 目前完成的範圍</span><h3>先用可重現的車流比較</h3><p><strong>已完成：</strong>T 字路口動畫、車隊縮略顯示、車流監測器、依車隊與紅燈停等決定延長或換邊、分時放行、平均及最久停等比較。</p><p><strong>尚未完成：</strong>現地車流量測、真實號誌控制、行人通行與道路安全驗證。畫面有斑馬線和行人號誌，但行人目前維持停止。</p></article></div>
+<div class="tl-two"><article class="tl-card"><span class="tl-label">01 / 我的參與</span><h3>把生活觀察說成具體需求</h3><p>我指出右方左轉與左方直行會交會，也補充主線後方可能還有 50 輛、左側直行較少、右側左轉多於直行。這些回饋讓模擬的情境更接近我想討論的問題。</p><p>網頁、動畫與控制程式由 AI 依需求完成。我主要負責想法、情境、查看結果與回饋修改，還不是獨立完成全部程式。</p></article><article class="tl-card"><span class="tl-label">02 / 目前完成的範圍</span><h3>先用可重現的車流比較</h3><p><strong>已完成：</strong>T 字路口動畫、車隊縮略顯示、車流監測器、依車隊與紅燈停等找出可提早換燈的時機、分時放行、平均及最久停等比較。</p><p><strong>尚未完成：</strong>現地車流量測、真實號誌控制、行人通行與道路安全驗證。畫面有斑馬線和行人號誌，但行人目前維持停止。</p></article></div>
 <h3>從回饋到修改</h3><div class="tl-table"><table><caption>我提出的問題與後續修改</caption><thead><tr><th scope="col">發現問題</th><th scope="col">修改方向</th><th scope="col">驗證時看什麼</th></tr></thead><tbody><tr><td>車輛太多，看不清路口與轉彎</td><td>保留 T 字路口和車輛，主線採前端車隊顯示，其餘車數以標籤呈現。</td><td>選 50 輛時，畫面只畫出前 8 輛主線車，後方 42 輛仍納入計算。</td></tr><tr><td>右方左轉與左方直行的路徑交錯</td><td>各方向分時放行，切換保留黃燈、全紅與路口清空。</td><td>檢查不出現對向同時綠燈；這不等於已完成真實道路安全驗證。</td></tr><tr><td>主線後方可能還有 50 輛，左右車流也不同</td><td>加入 7／20／50 輛情境、左側直行減量，右側左轉較多。</td><td>50 輛情境右側為 23 輛左轉、11 輛直行；小車隊受整數分配影響，比例不一定接近 2：1。</td></tr><tr><td>只看到程式疏導，還不足以知道有沒有改善</td><td>固定秒數與程式控制共用起始車隊、到車資料及速度，可切換同一時間比較。</td><td>主線與支線都要看，也要保留對程式控制不利的結果。</td></tr></tbody></table></div>
-<h3>新增檢查：什麼時候延長，什麼時候換邊？</h3><p>我覺得只說「延長綠燈」還不夠，還要說清楚什麼時候延長、什麼時候讓另一邊通行。因此我提出加上車流量監測器，讓畫面顯示各方向的待通行車數、近 60 秒新到車輛和紅燈停等時間，再把每次判斷的原因列出來。</p><p>我後來想到，主線右方後面的車真的排太長時，才需要介入。自動疏導先照固定秒數，等車尾持續排到警戒線，再看出口和其他方向的停等時間，決定右方要不要延長。換邊仍會經過黃燈、全紅，等路口清空。</p>
+<h3>新增檢查：什麼時候延長，什麼時候換邊？</h3><p>我覺得只說「延長綠燈」還不夠，還要說清楚什麼時候延長、什麼時候讓另一邊通行。因此我提出加上車流量監測器，讓畫面顯示各方向的待通行車數、近 60 秒新到車輛和紅燈停等時間，再把每次判斷的原因列出來。</p><p>我後來想到，主線右方後面的車真的排太長時，才需要介入。自動疏導先照固定秒數，等車尾持續排到警戒線，再看左轉出口通不通。如果別的方向已放行一段時間，附近也沒有車，就提早換燈，讓右方早一點輪到綠燈。換邊仍會經過黃燈、全紅，等路口清空。</p>
 <h3>哪些規則有做檢查？</h3><p class="tl-source"><strong>資料來源：</strong>由 AI 協助執行程式檢查與模擬。可從原始碼中的 tests/traffic-model.test.cjs 重跑。</p><ul class="tl-checks"><li><strong>相同條件：</strong>7、20、50 輛情境每個模型在 10 分鐘內各加入相同的 138 輛新車。</li><li><strong>車數與停等時間守恆：</strong>待通行數加已放行數等於初始車隊加到車數；已放行及未放行車輛的累積停等合計與總計相同。</li><li><strong>延長與換邊：</strong>檢查最短綠燈、每次延長、綠燈上限、車隊清空、紅燈停等達門檻後換邊，以及無車時全紅待命。</li><li><strong>燈號切換：</strong>同時最多一個來車方向綠燈；黃燈後必須全紅，路口有車時不得放行下一方向。</li><li><strong>監測定義：</strong>行進中的車不累加停住時間；近 60 秒到車使用滑動時間窗，不含初始車隊。行人通行與完整碰撞驗證仍未完成。</li></ul>
-<h3>同一份車流，跑 10 分鐘</h3><p>兩種控制使用相同的起始車隊、車速、轉彎比例和到車時間。以下為出口暢通時，固定秒數與警戒線自動疏導的比較。</p><div class="tl-table"><table><caption>第 600 秒｜車數單位：輛</caption><thead><tr><th>起始主線</th><th>固定主線待通行</th><th>自動主線待通行</th><th>固定支線待通行</th><th>自動支線待通行</th><th>固定已放行</th><th>自動已放行</th></tr></thead><tbody><tr><td>7</td><td>4</td><td>4</td><td>7</td><td>7</td><td>136</td><td>136</td></tr><tr><td>20</td><td>4</td><td>4</td><td>7</td><td>7</td><td>149</td><td>149</td></tr><tr><td>50</td><td>4</td><td>4</td><td>7</td><td>6</td><td>179</td><td>180</td></tr></tbody></table></div>
-<div class="tl-table"><table><caption>從起始到第 600 秒的累積停等｜單位：模擬秒</caption><thead><tr><th>起始主線</th><th>固定平均停等</th><th>自動平均停等</th><th>固定最久停等</th><th>自動最久停等</th></tr></thead><tbody><tr><td>7</td><td>28.3</td><td>28.3</td><td>79.7</td><td>79.7</td></tr><tr><td>20</td><td>32.5</td><td>32.5</td><td>93.9</td><td>93.9</td></tr><tr><td>50</td><td>59.8</td><td>58.9</td><td>173.6</td><td>174.4</td></tr></tbody></table></div><p>平均停等包含所有已到達的車，也包含尚未放行和零停等車輛。最久停等為單輛車的累積停住時間。</p><p>在 7 與 20 輛情境，兩種控制的結果相同。50 輛情境的平均停等從 59.8 秒降到 58.9 秒，但最久停等由 173.6 秒增到 174.4 秒。</p><div class="tl-links"><a href="#" data-check-csv="77u/6LW35aeL5Li757eaLOWbuuWumuS4u+e3muW+hemAmuihjCzoh6rli5XkuLvnt5rlvoXpgJrooYws5Zu65a6a5pSv57ea5b6F6YCa6KGMLOiHquWLleaUr+e3muW+hemAmuihjCzlm7rlrprlt7LmlL7ooYws6Ieq5YuV5bey5pS+6KGMLOWbuuWumuW5s+Wdh+WBnOetiSzoh6rli5XlubPlnYflgZznrYks5Zu65a6a5pyA5LmF5YGc562JLOiHquWLleacgOS5heWBnOetiQ0KNyw0LDQsNyw3LDEzNiwxMzYsMjguMywyOC4zLDc5LjcsNzkuNw0KMjAsNCw0LDcsNywxNDksMTQ5LDMyLjUsMzIuNSw5My45LDkzLjkNCjUwLDQsNCw3LDYsMTc5LDE4MCw1OS44LDU4LjksMTczLjYsMTc0LjQNCg==" download="交通模擬_固定與自動_10分鐘比較.csv">下載 10 分鐘比較表 CSV</a><a href="#c">自己操作並對照結果</a></div>
-<div class="tl-two"><article class="tl-card"><span class="tl-label">03 / 整理後的反思</span><h3>讓車隊消退，還要考慮另一個方向</h3><p>這次整理讓我注意到，號誌秒數調整會影響不同方向的等待。主線某一刻車比較少，不代表所有人都比較快通過；左轉路徑交錯，也需要用放行時序與清空時間處理。</p><p>我目前想練習說清楚：程式根據什麼決定秒數、比較條件是否相同，以及結果在哪些情境沒有變好。</p></article><article class="tl-card"><span class="tl-label">04 / 下一步的證據</span><h3>補上我自己的操作與解釋</h3><p>下一步依 7、20、50 輛三種情境操作，記下啟動時間、同一時點的主線與支線車數，保存畫面並用自己的話解釋。這份個人操作紀錄目前仍待補上。</p><p>目前可以模擬右方左轉出口堵塞。後續還要測試更多車流、各方向最大車隊與行人時段。真實路口還需要現地資料和專業評估。</p></article></div></section><footer>簡化模擬，用來說明「程式調整紅綠燈時間」的想法，並非真實道路成效。兩種控制使用相同的起始車隊、到車時間與通行速度；左右主線及下方支線分時放行；每次切換保留 3 秒黃燈及至少 3 秒全紅，讓路口內車輛先通過。監測資料由程式產生，沒有接攝影機或實體感測器；行人號誌維持停止。</footer><div class="sr" id="announcement" aria-live="polite"></div>
+<h3>同一份車流，跑 10 分鐘</h3><p>每組用相同配時、車速和到車資料，出口維持暢通。數字依序為固定配時與警戒線自動疏導。</p><div class="tl-table"><table><caption>固定配時 → 警戒線自動疏導｜單位：模擬秒</caption><thead><tr><th scope="col">原定配時</th><th scope="col">起始車隊</th><th scope="col">整體平均停等</th><th scope="col">右方車尾達線累計</th><th scope="col">支線平均停等</th></tr></thead><tbody><tr><td>右 100／其餘各 35</td><td>7 輛</td><td>46.0 → 43.6</td><td>186.3 → 174.3</td><td>59.3 → 58.2</td></tr><tr><td>右 100／其餘各 35</td><td>20 輛</td><td>48.1 → 45.3</td><td>206.1 → 193.7</td><td>59.3 → 58.2</td></tr><tr><td>右 100／其餘各 35</td><td>50 輛</td><td>58.3 → 54.8</td><td>281.8 → 259.7</td><td>59.1 → 61.4</td></tr><tr><td>右 100／其餘各 60</td><td>7 輛</td><td>57.8 → 44.5</td><td>315.4 → 206.5</td><td>61.0 → 55.2</td></tr><tr><td>右 100／其餘各 60</td><td>20 輛</td><td>62.5 → 46.1</td><td>335.4 → 225.9</td><td>61.0 → 55.2</td></tr><tr><td>右 100／其餘各 60</td><td>50 輛</td><td>79.0 → 54.5</td><td>414.7 → 289.8</td><td>61.0 → 58.8</td></tr></tbody></table></div><p>50 輛情境中，兩組配時的右方達線時間都縮短。各 35 秒的配時下，支線平均停等由 59.1 秒增加到 61.4 秒。各 60 秒的配時下，支線平均停等由 61.0 秒降到 58.8 秒。</p><div class="tl-links"><a href="#" data-check-csv="77u/5Y6f5a6a6YWN5pmCLOi1t+Wni+i7iumaiizlm7rlrprlubPlnYflgZznrYnnp5Lmlbgs55aP5bCO5bmz5Z2H5YGc562J56eS5pW4LOWbuuWumuWPs+aWuemBlOe3mue0r+ioiOenkuaVuCznlo/lsI7lj7PmlrnpgZTnt5rntK/oqIjnp5Lmlbgs5Zu65a6a5pSv57ea5bmz5Z2H5YGc562J56eS5pW4LOeWj+WwjuaUr+e3muW5s+Wdh+WBnOetieenkuaVuA0K5Y+zIDEwMO+8j+WFtumkmOWQhCAzNSw3LDQ2LjAsNDMuNiwxODYuMywxNzQuMyw1OS4zLDU4LjINCuWPsyAxMDDvvI/lhbbppJjlkIQgMzUsMjAsNDguMSw0NS4zLDIwNi4xLDE5My43LDU5LjMsNTguMg0K5Y+zIDEwMO+8j+WFtumkmOWQhCAzNSw1MCw1OC4zLDU0LjgsMjgxLjgsMjU5LjcsNTkuMSw2MS40DQrlj7MgMTAw77yP5YW26aSY5ZCEIDYwLDcsNTcuOCw0NC41LDMxNS40LDIwNi41LDYxLjAsNTUuMg0K5Y+zIDEwMO+8j+WFtumkmOWQhCA2MCwyMCw2Mi41LDQ2LjEsMzM1LjQsMjI1LjksNjEuMCw1NS4yDQrlj7MgMTAw77yP5YW26aSY5ZCEIDYwLDUwLDc5LjAsNTQuNSw0MTQuNywyODkuOCw2MS4wLDU4LjgNCg==" download="交通模擬_固定與自動_10分鐘比較.csv">下載 10 分鐘比較表 CSV</a><a href="#c">自己操作並對照結果</a></div>
+<div class="tl-two"><article class="tl-card"><span class="tl-label">03 / 整理後的反思</span><h3>讓車隊消退，還要考慮另一個方向</h3><p>這次整理讓我注意到，號誌秒數調整會影響不同方向的等待。主線某一刻車比較少，不代表所有人都比較快通過；左轉路徑交錯，也需要用放行時序與清空時間處理。</p><p>我目前想練習說清楚：程式根據什麼決定秒數、比較條件是否相同，以及結果在哪些情境沒有變好。</p></article><article class="tl-card"><span class="tl-label">04 / 下一步的證據</span><h3>補上我自己的操作與解釋</h3><p>下一步依 7、20、50 輛三種情境操作，記下啟動時間、同一時點的主線與支線車數，保存畫面並用自己的話解釋。這份個人操作紀錄目前仍待補上。</p><p>目前可以模擬右方左轉出口堵塞。後續還要測試更多車流、各方向最大車隊與行人時段。真實路口還需要現地資料和專業評估。</p></article></div></section><footer>簡化模擬，用來說明「排隊過長時提早輪到綠燈」的想法，並非真實道路成效。兩種控制使用相同的起始車隊、到車時間與通行速度；左右主線及下方支線分時放行；每次切換保留 3 秒黃燈及至少 3 秒全紅，讓路口內車輛先通過。監測資料由程式產生，沒有接攝影機或實體感測器；行人號誌維持停止。</footer><div class="sr" id="announcement" aria-live="polite"></div>
 </main><script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d'),CAR_W=22,CAR_H=14;
@@ -79,7 +79,9 @@ const arrivals=[];for(const [lane,interval]of[['left',12],['right',10],['bottomL
 const phases=['下方支線綠燈','支線黃燈','全紅清空路口','左方來車綠燈・右方紅燈','左方黃燈','全紅清空路口','右方來車綠燈・左方紅燈','右方黃燈','全紅清空路口'];
 const GROUPS=[0,3,6],LANES={0:['bottomLeft','bottomRight'],3:['left'],6:['right']},NAMES={0:'下方支線',3:'左方來車',6:'右方來車'};
 const RULES={mainMin:15,mainMax:50,branchMin:12,branchMax:30,extension:3,redLimit:90,yellow:3,allRed:3};
-const FIXED_GREEN={0:20,3:24,6:38};
+const TIMINGS={city:{0:35,3:35,6:100},long:{0:60,3:60,6:100}};
+let fixedGreen=TIMINGS.city;
+const AUTO_RULES={minGreen:30,emptySeconds:2,approachSeconds:4};
 const UNITS_PER_METER=8;
 const TRAFFIC={
  straightSpeed:30*UNITS_PER_METER/3.6,
@@ -97,9 +99,9 @@ function initial(){
  const originalLeft=Array.from({length:Math.floor(initialMain/2)},(_,i)=>makeCar(i*TRAFFIC.queueSpacing,i%4===2));let straightSeen=0;
  const left=originalLeft.filter(c=>c.turn||straightSeen++%2===0);left.forEach((c,i)=>c.d=i*TRAFFIC.queueSpacing);
  const right=Array.from({length:initialMain-left.length},(_,i)=>makeCar(i*TRAFFIC.queueSpacing,i%3!==2));
- return{adaptive:false,detector:{reached:false,armed:false,seconds:0},q:{left,right,bottomLeft:[makeCar(0)],bottomRight:[makeCar(0)]},phase:0,remaining:FIXED_GREEN[0],elapsed:0,time:0,head:{left:0,right:0,bottomLeft:0,bottomRight:0},departed:[],passed:0,totalArrived:initialMain+2,releasedWait:0,totalWait:0,maxWait:0,arrivals:[],log:[],decisionAt:-1,reasonCode:'fixed',changeReason:'',decision:'尚未啟動程式疏導。'};
+ return{adaptive:false,emptyGreen:0,rightAlertSeconds:0,branchWait:0,branchArrived:2,detector:{reached:false,armed:false,seconds:0},q:{left,right,bottomLeft:[makeCar(0)],bottomRight:[makeCar(0)]},phase:0,remaining:fixedGreen[0],elapsed:0,time:0,head:{left:0,right:0,bottomLeft:0,bottomRight:0},departed:[],passed:0,totalArrived:initialMain+2,releasedWait:0,totalWait:0,maxWait:0,arrivals:[],log:[],decisionAt:-1,reasonCode:'fixed',changeReason:'',decision:'尚未啟動程式疏導。'};
 }
-let fixed,smart,t=0,arrivalIndex=0,active=false,view='fixed',running=true,acc=0,last=performance.now(),cars=[],remaining=FIXED_GREEN[0];
+let fixed,smart,t=0,arrivalIndex=0,active=false,view='fixed',running=true,acc=0,last=performance.now(),cars=[],remaining=fixedGreen[0];
 function mainCount(s){return s.q.left.length+s.q.right.length;}
 function branchCount(s){return s.q.bottomLeft.length+s.q.bottomRight.length;}
 function groupCars(s,p){return LANES[p].flatMap(lane=>s.q[lane]);}
@@ -119,8 +121,8 @@ function chooseNext(s,from){
  return{p:demand[0]?.p,urgent:false};
 }
 function enter(s,p,urgent=false){
- s.phase=p;s.elapsed=0;s.decisionAt=-1;
- s.remaining=GROUPS.includes(p)?(s.adaptive?minGreen(p):FIXED_GREEN[p]):p%3===1?RULES.yellow:RULES.allRed;
+ s.phase=p;s.elapsed=0;s.decisionAt=-1;s.emptyGreen=0;
+ s.remaining=GROUPS.includes(p)?(s.adaptive?minGreen(p):fixedGreen[p]):p%3===1?RULES.yellow:RULES.allRed;
  if(!s.adaptive)return;
  if(GROUPS.includes(p)){
   const m=monitor(s,p);
@@ -139,7 +141,9 @@ function add(s,e){
   car.stopped=false;
  }
  q.push(car);
- s.totalArrived++;s.arrivals.push({time:e.time??s.time,lane:e.lane});
+ s.totalArrived++;
+ if(e.lane.startsWith('bottom'))s.branchArrived++;
+ s.arrivals.push({time:e.time??s.time,lane:e.lane});
 }
 function decide(s){
  const p=s.phase;if(!s.adaptive||!GROUPS.includes(p)||s.elapsed+1e-8<minGreen(p))return;
@@ -167,34 +171,25 @@ function updateRightDetector(s,dt,automatic){
   &&car.d-queue[i-1].d<=TRAFFIC.queueSpacing+2*UNITS_PER_METER);
  detector.seconds=reached===detector.reached?detector.seconds+dt:dt;
  detector.reached=reached;
+ if(reached)s.rightAlertSeconds+=dt;
  if(!detector.armed&&reached&&detector.seconds>=RIGHT_ALERT.trigger-1e-8){
   detector.armed=true;
-  if(automatic)note(s,'detected','右方車隊持續到達警戒線，等右方原定綠燈用完再判斷是否延長。');
+  if(automatic)note(s,'detected','右方車隊持續到達警戒線，開始檢查其他方向有沒有空等的綠燈。');
  }else if(detector.armed&&!reached&&detector.seconds>=RIGHT_ALERT.clear-1e-8){
   detector.armed=false;
-  if(automatic)note(s,'cleared','右方車隊已持續縮回警戒線內，恢復固定秒數。');
+  if(automatic)note(s,'cleared','右方車隊已持續縮回警戒線內，後續按原定秒數放行。');
  }
 }
-function decideAutoRight(s){
- if(s.phase!==6||s.elapsed<FIXED_GREEN[6]-1e-8)return;
- if(!s.detector.armed){
-  if(s.elapsed>FIXED_GREEN[6]+1e-8)s.remaining=0;
-  return;
- }
- const otherWaiting=GROUPS.some(p=>p!==6&&groupCars(s,p).some(car=>car.redWait>=RULES.redLimit-1e-8));
- let reason='';
- if(blockedExit)reason='右方左轉出口堵塞';
- else if(otherWaiting)reason=`其他方向連續紅燈停等達 ${RULES.redLimit} 秒`;
- else if(!s.q.right.length)reason='右方車隊已清空';
- else if(s.elapsed>=maxGreen(6)-1e-8)reason='右方綠燈已達上限';
- if(reason){
-  s.remaining=0;
-  note(s,'auto-stop',`${reason}，右方不再延長，準備進入黃燈。`);
- }else if(s.remaining<=1e-8){
-  const extra=Math.min(RULES.extension,maxGreen(6)-s.elapsed);
-  s.remaining=extra;
-  note(s,'auto-extend',`右方車隊到達警戒線，左轉出口暢通：綠燈延長 ${Math.round(extra)} 秒。`);
- }
+function decideAutomatic(s,dt){
+ const p=s.phase;
+ if(p!==0&&p!==3)return;
+ if(blockedExit||!s.detector.armed){s.emptyGreen=0;return;}
+ const detectionDistance=AUTO_RULES.approachSeconds*TRAFFIC.straightSpeed;
+ const near=LANES[p].some(lane=>s.q[lane][0]?.d<=detectionDistance);
+ s.emptyGreen=near?0:s.emptyGreen+dt;
+ if(s.elapsed<AUTO_RULES.minGreen-1e-8||s.emptyGreen<AUTO_RULES.emptySeconds-1e-8||s.remaining<=1e-8)return;
+ note(s,'auto-early',`${NAMES[p]}附近已沒有車準備通過，提早 ${Number(s.remaining.toFixed(1))} 秒進入黃燈，讓右方早點通行。`);
+ s.remaining=0;
 }
 function crossingSpeed(lane,turn){return lane.startsWith('bottom')||turn?TRAFFIC.turnSpeed:TRAFFIC.straightSpeed;}
 function advance(s,dt,automatic=false){
@@ -202,6 +197,7 @@ function advance(s,dt,automatic=false){
  s.arrivals=s.arrivals.filter(e=>e.time>s.time-60+1e-8);
  for(const key of Object.keys(s.q)){
   const q=s.q[key],green=s.phase===(key==='left'?3:key==='right'?6:0);
+  const branch=key.startsWith('bottom');
   const exitUnavailable=blockedExit&&key==='right'&&q[0]?.turn;
   s.head[key]=green&&!exitUnavailable?Math.min(TRAFFIC.headway,s.head[key]+dt):0;
   const canRelease=s.head[key]>=TRAFFIC.headway-1e-8;
@@ -216,7 +212,10 @@ function advance(s,dt,automatic=false){
    car.d-=movement;
    car.speed=movement===gap&&!atFront?0:nextSpeed;
    car.stopped=movement<1e-8;
-   if(car.stopped){car.wait+=dt;s.totalWait+=dt;s.maxWait=Math.max(s.maxWait,car.wait);}
+   if(car.stopped){
+    car.wait+=dt;s.totalWait+=dt;s.maxWait=Math.max(s.maxWait,car.wait);
+    if(branch)s.branchWait+=dt;
+   }
    car.redWait=car.stopped&&!green?car.redWait+dt:0;
   }
   if(canRelease&&q[0]?.d<.001){
@@ -234,7 +233,7 @@ function advance(s,dt,automatic=false){
  }
  s.departed=s.departed.filter(car=>car.distance<g.W+g.H);
  updateRightDetector(s,dt,automatic);
- if(automatic)decideAutoRight(s);
+ if(automatic)decideAutomatic(s,dt);
  else decide(s);
  if(s.remaining<=1e-8){
   if(GROUPS.includes(s.phase)&&s.adaptive){
@@ -256,6 +255,7 @@ function tick(){
  if(t>=MAX_TIME){running=false;$('announcement').textContent='10 分鐘模擬結束，可下載本次監測紀錄；仍在等待的車輛也納入平均停等。';}
 }
 function reset(){
+ fixedGreen=TIMINGS[$('signalTiming').value]??TIMINGS.city;
  initialMain=Number($('initialQueue').value)||50;
  autoMode=$('controlMode').value==='auto';
  blockedExit=$('blockedExit').checked;
@@ -273,10 +273,11 @@ function activate(){
  view='smart';render();
 }
 function averageWait(s){return s.totalWait/s.totalArrived;}
+function averageBranchWait(s){return s.branchWait/s.branchArrived;}
 function formatTime(time){return String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0');}
 function downloadRun(){
- const header=['控制','模擬秒數','程式啟動秒數','方向','待通行輛數','當下停住輛數','近60秒新到車輛數','待通行車輛累積停等最久秒數','連續紅燈停等最久秒數','全體已到達車輛平均累積停等秒數','全體最久累積停等秒數','已放行輛數'];
- const rows=[header];for(const [name,s]of[['固定秒數',fixed],[autoMode?'自動疏導':'程式控制',smart]])for(const p of GROUPS){const m=monitor(s,p);rows.push([name,t,activationTime??'未啟動',NAMES[p],m.count,m.stopped,m.arrivals,m.longest.toFixed(1),m.red.toFixed(1),averageWait(s).toFixed(1),s.maxWait.toFixed(1),s.passed]);}
+ const header=['控制','模擬秒數','程式啟動秒數','方向','待通行輛數','當下停住輛數','近60秒新到車輛數','待通行車輛累積停等最久秒數','連續紅燈停等最久秒數','全體已到達車輛平均累積停等秒數','全體最久累積停等秒數','已放行輛數','右方車尾達線累計秒數','支線平均累積停等秒數','原定配時'];
+ const rows=[header];for(const [name,s]of[['固定秒數',fixed],[autoMode?'自動疏導':'程式控制',smart]])for(const p of GROUPS){const m=monitor(s,p);rows.push([name,t,activationTime??'未啟動',NAMES[p],m.count,m.stopped,m.arrivals,m.longest.toFixed(1),m.red.toFixed(1),averageWait(s).toFixed(1),s.maxWait.toFixed(1),s.passed,s.rightAlertSeconds.toFixed(1),averageBranchWait(s).toFixed(1),`右方 ${fixedGreen[6]} 秒／左方 ${fixedGreen[3]} 秒／支線 ${fixedGreen[0]} 秒`]);}
  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='路口車流監測_'+Math.round(t)+'秒.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 let activationTime=null;
@@ -503,11 +504,10 @@ function detectorMessage(s){
  const {armed,reached,seconds}=s.detector;
  if(armed){
   if(blockedExit)return '右方車隊過長 · 左轉出口堵塞';
-  if(view==='smart'&&autoMode&&s.phase===6&&s.elapsed>=FIXED_GREEN[6]-1e-8)return '右方綠燈延長中';
   if(!reached)return `車尾已縮回 · 確認 ${Math.floor(seconds)}/${RIGHT_ALERT.clear} 秒`;
   if(view==='smart'&&autoMode){
-   if(s.phase===6)return '右方已是綠燈 · 到原定秒數再判斷';
-   return '右方車隊過長 · 等右方綠燈';
+   if(s.phase===6)return '右方綠燈 · 車隊疏導中';
+   return '右方車隊過長 · 監測其他方向來車';
   }
   return '右方車隊已持續到達警戒線';
  }
@@ -525,9 +525,9 @@ function render(){
  $('viewLabel').textContent='目前畫面：'+(view==='smart'?strategy:'固定秒數');$('viewLabel').className='badge'+(view==='smart'?' smart':'');
  $('mainQ').textContent=mainCount(s);$('branchQ').textContent=branchCount(s);$('remaining').textContent=remaining;$('passed').textContent=s.passed;
  $('fixedQ').textContent=mainCount(fixed)+' 輛';$('smartQ').textContent=comparisonReady?mainCount(smart)+' 輛':'尚未啟動';
- $('decision').textContent=autoView?(s.log[0]?.message??'維持固定秒數，監測右方車隊。'):s.adaptive?s.decision:s.phase===0?'下方支線固定放行 20 秒。':s.phase===3||s.phase===6?`目前方向固定放行 ${FIXED_GREEN[s.phase]} 秒，時間到依序切換。`:'完成黃燈與全紅過渡，再依序放行。';
- $('statusTitle').textContent='目前：'+(autoView?'警戒線自動疏導':s.adaptive?'車流監測決定延長或換邊':'固定秒數控制');
- $('greenProgress').textContent=GROUPS.includes(s.phase)?`本次綠燈已過 ${Math.floor(s.elapsed)} 秒`+(autoView?(s.phase===6?'；右方綠燈原定 38 秒。':'；本方向採固定秒數。'):s.adaptive?`／上限 ${maxGreen(s.phase)} 秒；每秒重判，核給時間可延長。`:'；目前不依車流調整。'):'目前是切換過渡，下一方向要等路口清空。';
+ $('decision').textContent=autoView?(s.log[0]?.message??'維持固定秒數，監測右方車隊。'):s.adaptive?s.decision:s.phase===0?`下方支線固定放行 ${fixedGreen[0]} 秒。`:s.phase===3||s.phase===6?`目前方向固定放行 ${fixedGreen[s.phase]} 秒，時間到依序切換。`:'完成黃燈與全紅過渡，再依序放行。';
+ $('statusTitle').textContent='目前：'+(autoView?'警戒線自動疏導':s.adaptive?'車流監測找出可提早換燈的時機':'固定秒數控制');
+ $('greenProgress').textContent=GROUPS.includes(s.phase)?`本次綠燈已過 ${Math.floor(s.elapsed)} 秒`+(autoView?(s.phase===6?'；右方綠燈 100 秒。':`；原定 ${fixedGreen[s.phase]} 秒，有排隊才評估是否提早換燈。`):s.adaptive?`／上限 ${maxGreen(s.phase)} 秒；每秒重判，核給時間可延長。`:'；目前不依車流調整。'):'目前是切換過渡，下一方向要等路口清空。';
  $('activate').textContent=comparisonReady?'切換看'+strategy:'啟動程式疏導';$('mobileActivate').textContent=$('activate').textContent;$('activate').classList.toggle('active',view==='smart');$('viewFixed').classList.toggle('active',view==='fixed');
  $('toggle').textContent=t>=MAX_TIME?'示範結束':running?'暫停':'繼續';$('toggle').disabled=t>=MAX_TIME;$('mobileToggle').textContent=$('toggle').textContent;$('mobileToggle').disabled=$('toggle').disabled;
  const diff=mainCount(fixed)-mainCount(smart);
@@ -535,9 +535,13 @@ function render(){
  $('monitorMode').textContent=(autoView||s.adaptive?strategy:'固定秒數')+' · 模擬資料';
  $('monitorRows').innerHTML=GROUPS.map(p=>{const m=monitor(s,p),green=s.phase===p,yellow=s.phase===p+1;return `<tr class="${green?'on ':''}${m.red>=RULES.redLimit?'urgent':''}"><th scope="row">${NAMES[p]}<span class="lamp-tag">${green?'綠燈':yellow?'黃燈':'紅燈'}</span></th><td>${m.count} 輛</td><td>${m.stopped} 輛</td><td>${m.arrivals} 輛</td><td>${Math.floor(m.red)} 秒</td></tr>`;}).join('');
  $('decisionLog').innerHTML=(autoView||s.adaptive)&&s.log.length?s.log.slice(0,4).map(e=>`<li><time>${formatTime(e.time)}</time>${e.message}</li>`).join(''):autoView?'<li>正在監測右方車隊。</li>':'<li>切換到疏導畫面可查看判斷紀錄。</li>';
+ $('fixedWarning').textContent=fixed.rightAlertSeconds.toFixed(1)+' 秒';
+ $('smartWarning').textContent=comparisonReady?smart.rightAlertSeconds.toFixed(1)+' 秒':'未啟動';
+ $('fixedBranchWait').textContent=averageBranchWait(fixed).toFixed(1)+' 秒';
+ $('smartBranchWait').textContent=comparisonReady?averageBranchWait(smart).toFixed(1)+' 秒':'未啟動';
  $('fixedWait').textContent=averageWait(fixed).toFixed(1)+' 秒';$('fixedMax').textContent=fixed.maxWait.toFixed(1)+' 秒';$('smartWait').textContent=comparisonReady?averageWait(smart).toFixed(1)+' 秒':'未啟動';$('smartMax').textContent=comparisonReady?smart.maxWait.toFixed(1)+' 秒':'未啟動';
 }
-$('mobileActivate').addEventListener('click',activate);$('mobileToggle').addEventListener('click',()=>{running=!running;acc=0;render();});$('downloadRun').addEventListener('click',downloadRun);$('activate').addEventListener('click',activate);$('viewFixed').addEventListener('click',()=>{view='fixed';render();});$('toggle').addEventListener('click',()=>{running=!running;acc=0;render();});$('reset').addEventListener('click',reset);$('initialQueue').addEventListener('change',reset);$('controlMode').addEventListener('change',reset);$('blockedExit').addEventListener('change',()=>{blockedExit=$('blockedExit').checked;render();});$('speed').addEventListener('change',()=>{acc=0;});document.addEventListener('visibilitychange',()=>{acc=0;last=performance.now();});
+$('mobileActivate').addEventListener('click',activate);$('mobileToggle').addEventListener('click',()=>{running=!running;acc=0;render();});$('downloadRun').addEventListener('click',downloadRun);$('activate').addEventListener('click',activate);$('viewFixed').addEventListener('click',()=>{view='fixed';render();});$('toggle').addEventListener('click',()=>{running=!running;acc=0;render();});$('reset').addEventListener('click',reset);$('initialQueue').addEventListener('change',reset);$('controlMode').addEventListener('change',reset);$('signalTiming').addEventListener('change',reset);$('blockedExit').addEventListener('change',()=>{blockedExit=$('blockedExit').checked;render();});$('speed').addEventListener('change',()=>{acc=0;});document.addEventListener('visibilitychange',()=>{acc=0;last=performance.now();});
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(running){acc+=dt*Number($('speed').value);while(acc>=DT&&t<MAX_TIME){acc-=DT;tick();}}render();requestAnimationFrame(frame);}reset();requestAnimationFrame(frame);
 })();
 </script><script>document.querySelectorAll('a[data-check-csv]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();const raw=atob(link.dataset.checkCsv),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download=link.download;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));</script></body></html>

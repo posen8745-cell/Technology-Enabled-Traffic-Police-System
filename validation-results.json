@@ -1,44 +1,78 @@
-[
-  {
-    "initial": 7,
-    "arrivals": 138,
-    "fixedMain": 4,
-    "smartMain": 4,
-    "fixedBranch": 7,
-    "smartBranch": 7,
-    "fixedPassed": 136,
-    "smartPassed": 136,
-    "fixedAverage": 28.3,
-    "smartAverage": 28.3,
-    "fixedMax": 79.7,
-    "smartMax": 79.7
-  },
-  {
-    "initial": 20,
-    "arrivals": 138,
-    "fixedMain": 4,
-    "smartMain": 4,
-    "fixedBranch": 7,
-    "smartBranch": 7,
-    "fixedPassed": 149,
-    "smartPassed": 149,
-    "fixedAverage": 32.5,
-    "smartAverage": 32.5,
-    "fixedMax": 93.9,
-    "smartMax": 93.9
-  },
-  {
-    "initial": 50,
-    "arrivals": 138,
-    "fixedMain": 4,
-    "smartMain": 4,
-    "fixedBranch": 7,
-    "smartBranch": 6,
-    "fixedPassed": 179,
-    "smartPassed": 180,
-    "fixedAverage": 59.8,
-    "smartAverage": 58.9,
-    "fixedMax": 173.6,
-    "smartMax": 174.4
-  }
-]
+{
+  "city": [
+    {
+      "initial": 7,
+      "arrivals": 138,
+      "fixedAverage": 46,
+      "smartAverage": 43.6,
+      "fixedMax": 149.7,
+      "smartMax": 148.4,
+      "fixedWarning": 186.3,
+      "smartWarning": 174.3,
+      "fixedBranchAverage": 59.3,
+      "smartBranchAverage": 58.2
+    },
+    {
+      "initial": 20,
+      "arrivals": 138,
+      "fixedAverage": 48.1,
+      "smartAverage": 45.3,
+      "fixedMax": 149.7,
+      "smartMax": 148.4,
+      "fixedWarning": 206.1,
+      "smartWarning": 193.7,
+      "fixedBranchAverage": 59.3,
+      "smartBranchAverage": 58.2
+    },
+    {
+      "initial": 50,
+      "arrivals": 138,
+      "fixedAverage": 58.3,
+      "smartAverage": 54.8,
+      "fixedMax": 197.8,
+      "smartMax": 187.8,
+      "fixedWarning": 281.8,
+      "smartWarning": 259.7,
+      "fixedBranchAverage": 59.1,
+      "smartBranchAverage": 61.4
+    }
+  ],
+  "long": [
+    {
+      "initial": 7,
+      "arrivals": 138,
+      "fixedAverage": 57.8,
+      "smartAverage": 44.5,
+      "fixedMax": 176.2,
+      "smartMax": 168.8,
+      "fixedWarning": 315.4,
+      "smartWarning": 206.5,
+      "fixedBranchAverage": 61,
+      "smartBranchAverage": 55.2
+    },
+    {
+      "initial": 20,
+      "arrivals": 138,
+      "fixedAverage": 62.5,
+      "smartAverage": 46.1,
+      "fixedMax": 176.2,
+      "smartMax": 168.8,
+      "fixedWarning": 335.4,
+      "smartWarning": 225.9,
+      "fixedBranchAverage": 61,
+      "smartBranchAverage": 55.2
+    },
+    {
+      "initial": 50,
+      "arrivals": 138,
+      "fixedAverage": 79,
+      "smartAverage": 54.5,
+      "fixedMax": 176.2,
+      "smartMax": 168.8,
+      "fixedWarning": 414.7,
+      "smartWarning": 289.8,
+      "fixedBranchAverage": 61,
+      "smartBranchAverage": 58.8
+    }
+  ]
+}

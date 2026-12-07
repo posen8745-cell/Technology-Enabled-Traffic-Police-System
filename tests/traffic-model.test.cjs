@@ -3,10 +3,10 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const source=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const drawing=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
-function setup(count=50,mode='manual'){
- const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:'',dataset:{},textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
+function setup(count=50,mode='manual',timing='city'){
+ const dom={},downloads=[];function element(id){return dom[id]??=( {value:id==='initialQueue'?String(count):id==='speed'?'3':id==='controlMode'?mode:id==='signalTiming'?timing:'',dataset:{},textContent:'',innerHTML:'',classList:{toggle(){}},addEventListener(){},getBoundingClientRect(){return{width:900,height:612}},getContext(){return drawing}});}
  const context={document:{getElementById:element,addEventListener(){},createElement(){return{click(){}}}},performance:{now:()=>0},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame(){},Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test'},revokeObjectURL(){}},setTimeout:fn=>fn(),console};vm.createContext(context);
- const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,FIXED_GREEN,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
+ const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
  vm.runInContext(source.replace('reset();requestAnimationFrame(frame);','reset();'+exportCode),context);context.test.downloads=downloads;return context.test;
 }
 function step(a,s,n,automatic=false){for(let i=0;i<Math.round(n/.05);i++)a.advance(s,.05,automatic);}
@@ -65,8 +65,8 @@ console.log('PASS: conservation, shared arrivals, waiting, phase clearance, min/
  const a=setup(20);for(let i=0;i<600;i++)a.tick();a.activate();for(let i=0;i<200;i++)a.tick();a.downloadRun();
  assert.equal(a.downloads.length,1);
  a.downloads[0].text().then(text=>{
-  const rows=text.trim().split('\r\n').map(r=>r.split(','));assert.equal(rows.length,7);assert.equal(rows[0].length,12);
-  for(const row of rows.slice(1)){assert.equal(row[1],'40');assert.equal(row[2],'30');assert.equal(row.length,12);}
+  const rows=text.trim().split('\r\n').map(r=>r.split(','));assert.equal(rows.length,7);assert.equal(rows[0].length,15);
+  for(const row of rows.slice(1)){assert.equal(row[1],'40');assert.equal(row[2],'30');assert.equal(row.length,15);}
 
   console.log('PASS: live CSV contains both models and activation time.');
  }).catch(error=>{console.error(error);process.exitCode=1;});
@@ -80,36 +80,44 @@ console.log('PASS: conservation, shared arrivals, waiting, phase clearance, min/
  assert.deepEqual(smart,fixed,'a short queue must keep fixed timing');
  assert.equal(activationTime,null);
 }
-{
- const a=setup(50,'auto');
+for(const timing of ['city','long']){
+ const a=setup(50,'auto',timing);
  for(let i=0;i<159;i++)a.tick();
  assert.equal(a.state().smart.detector.armed,false);
  a.tick();
  assert.equal(a.state().activationTime,8);
  assert.equal(a.state().smart.detector.armed,true);
- assert.equal(a.state().smart.phase,a.state().fixed.phase,'alert may not interrupt another green');
- while(a.state().fixed.phase!==7&&a.state().t<150)a.tick();
- assert.equal(a.state().fixed.phase,7,'baseline ends the scheduled right green');
- assert.equal(a.state().smart.phase,6);
- assert.ok(a.state().smart.log.some(e=>e.code==='auto-extend'));
- const waitingCar=a.state().smart.q.bottomLeft[0];
- waitingCar.redWait=a.RULES.redLimit;
- a.tick();
- assert.equal(a.state().smart.phase,7);
- assert.ok(a.state().smart.log[0].message.includes(a.RULES.redLimit+' 秒'));
- while(a.state().t<600)a.tick();
- assert.equal(a.state().smart.detector.armed,false);
+ assert.equal(a.state().smart.phase,a.state().fixed.phase,'alert must not interrupt the minimum green');
+ while(a.state().smart.phase!==6&&a.state().t<150)a.tick();
+ const {fixed,smart}=a.state();
+ assert.equal(smart.phase,6);
+ assert.notEqual(fixed.phase,6,'right green begins earlier when unused green was shortened');
+ assert.ok(smart.log.some(e=>e.code==='auto-early'));
+ assert.equal(smart.remaining,100);
+ while(smart.phase===6&&a.state().t<250)a.tick();
+ assert.equal(smart.phase,7);
 }
 {
- const a=setup(50,'auto');a.setBlocked(true);
- while(a.state().fixed.phase!==7&&a.state().t<150)a.tick();
+ const a=setup(50,'auto');
+ a.setBlocked(true);
+ for(let i=0;i<4600;i++)a.tick();
  const {fixed,smart}=a.state();
- assert.equal(smart.phase,7);
+ assert.equal(smart.phase,fixed.phase);
  assert.equal(smart.q.right.length,fixed.q.right.length);
  assert.equal(smart.q.right[0].turn,true);
  assert.equal(smart.q.right[0].d,0);
- assert.ok(smart.log.some(e=>e.code==='auto-stop'&&e.message.includes('出口堵塞')));
- assert.ok(!smart.log.some(e=>e.code==='auto-extend'));
+ assert.ok(!smart.log.some(e=>e.code==='auto-early'));
+}
+{
+ const a=setup(50,'auto');
+ const s=a.initial();
+ s.q.bottomLeft=Array.from({length:50},(_,i)=>a.makeCar(i*a.TRAFFIC.queueSpacing));
+ step(a,s,34,true);
+ assert.equal(s.phase,0,'a busy branch keeps its original green even with a long right-side queue');
+ s.q.bottomLeft=[];
+ s.q.bottomRight=[];
+ step(a,s,.05,true);
+ assert.equal(s.phase,0,'brief gaps do not shorten green');
 }
 {
  const a=setup(50,'auto');
@@ -128,14 +136,15 @@ console.log('PASS: conservation, shared arrivals, waiting, phase clearance, min/
  assert.equal(s.detector.armed,false);
  assert.equal(s.log[0].code,'cleared');
 }
-console.log('PASS: automatic queue alert, timed engagement and recovery, right-only extension, blocked exit, and waiting limit.');
+console.log('PASS: automatic queue alert, timed engagement and recovery, early release of unused green and blocked exit.');
 
 {
  const a=setup(),s=empty(a);
  s.adaptive=false;
- const {TRAFFIC, FIXED_GREEN, RULES}=a;
- const nominalCycle=Object.values(FIXED_GREEN).reduce((sum,seconds)=>sum+seconds,0)+3*(RULES.yellow+RULES.allRed);
- assert.equal(nominalCycle,100);
+ const {TRAFFIC, TIMINGS, RULES}=a;
+ const nominalCycle=greens=>Object.values(greens).reduce((sum,seconds)=>sum+seconds,0)+3*(RULES.yellow+RULES.allRed);
+ assert.equal(nominalCycle(TIMINGS.city),188);
+ assert.equal(nominalCycle(TIMINGS.long),238);
  s.q.right=Array.from({length:8},(_,i)=>a.makeCar(i*TRAFFIC.queueSpacing,i%2===0));
  a.enter(s,6);
  step(a,s,1.95);
@@ -153,25 +162,35 @@ console.log('PASS: automatic queue alert, timed engagement and recovery, right-o
  assert.ok(straight.speed>turning.speed,'turning is slower than going straight');
 }
 
-const results=[];
-for(const count of [7,20,50]){
- const a=setup(count,'auto');
- for(let i=0;i<12000;i++)a.tick();
- const {fixed,smart,arrivalIndex}=a.state();
- results.push({
-  initial:count,
-  arrivals:arrivalIndex,
-  fixedMain:fixed.q.left.length+fixed.q.right.length,
-  smartMain:smart.q.left.length+smart.q.right.length,
-  fixedBranch:fixed.q.bottomLeft.length+fixed.q.bottomRight.length,
-  smartBranch:smart.q.bottomLeft.length+smart.q.bottomRight.length,
-  fixedPassed:fixed.passed,
-  smartPassed:smart.passed,
-  fixedAverage:+a.averageWait(fixed).toFixed(1),
-  smartAverage:+a.averageWait(smart).toFixed(1),
-  fixedMax:+fixed.maxWait.toFixed(1),
-  smartMax:+smart.maxWait.toFixed(1)
- });
+const results={};
+for(const timing of ['city','long']){
+ results[timing]=[];
+ for(const count of [7,20,50]){
+  const a=setup(count,'auto',timing);
+  for(let i=0;i<12000;i++){
+   const previous=[a.state().fixed.phase,a.state().smart.phase];
+   a.tick();
+   const {fixed,smart,arrivalIndex}=a.state();
+   for(const [index,s] of [fixed,smart].entries()){
+    assert.equal(Object.values(s.q).flat().length+s.passed,count+2+arrivalIndex);
+    if([2,5,8].includes(previous[index])&&a.GROUPS.includes(s.phase))assert.ok(!a.occupied(s),'green must wait for clearance');
+   }
+  }
+  const {fixed,smart,arrivalIndex}=a.state();
+  const rounded=value=>+value.toFixed(1);
+  results[timing].push({
+   initial:count,
+   arrivals:arrivalIndex,
+   fixedAverage:rounded(a.averageWait(fixed)),
+   smartAverage:rounded(a.averageWait(smart)),
+   fixedMax:rounded(fixed.maxWait),
+   smartMax:rounded(smart.maxWait),
+   fixedWarning:rounded(fixed.rightAlertSeconds),
+   smartWarning:rounded(smart.rightAlertSeconds),
+   fixedBranchAverage:rounded(a.averageBranchWait(fixed)),
+   smartBranchAverage:rounded(a.averageBranchWait(smart))
+  });
+ }
 }
 const dataPath=require('node:path').join(__dirname,'../validation-results.json');
 if(process.argv.includes('--json'))fs.writeFileSync(dataPath,JSON.stringify(results,null,2)+'\n');
