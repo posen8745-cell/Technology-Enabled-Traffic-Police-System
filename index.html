@@ -180,7 +180,7 @@ function updateRightDetector(s,dt,automatic){
  if(reached)s.rightAlertSeconds+=dt;
  if(!detector.armed&&reached&&detector.seconds>=RIGHT_ALERT.trigger-1e-8){
   detector.armed=true;
-  if(automatic)note(s,'detected','右方車隊已持續排到警戒線，開始檢查號誌調整條件。');
+  if(automatic)note(s,'detected',`右方車尾已連續 ${RIGHT_ALERT.trigger} 秒到達警戒線，開始檢查是否符合調整號誌的條件。`);
  }else if(detector.armed&&!reached&&detector.seconds>=RIGHT_ALERT.clear-1e-8){
   detector.armed=false;
   if(automatic)note(s,'cleared','右方車隊已持續縮回警戒線內，後續按原定秒數放行。');
@@ -314,7 +314,7 @@ function finishRun(){
 }
 function averageWait(s){return s.totalWait/s.totalArrived;}
 function averageBranchWait(s){return s.branchWait/s.branchArrived;}
-function formatTime(time){return String(Math.floor(time/60)).padStart(2,'0')+':'+String(Math.floor(time%60)).padStart(2,'0');}
+function formatTime(time){const seconds=Math.floor(time+1e-8);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
 function downloadRun(){
  const header=['控制','模擬秒數','程式啟動秒數','方向','待通行輛數','當下停住輛數','近60秒新到車輛數','待通行車輛累積停等最久秒數','連續紅燈停等最久秒數','全體已到達車輛平均累積停等秒數','全體最久累積停等秒數','已放行輛數','右方車尾達線累計秒數','支線平均累積停等秒數','原定配時'];
  const rows=[header];for(const [name,s]of[['固定秒數',fixed],[autoMode?'自動疏導':'程式控制',smart]])for(const p of GROUPS){const m=monitor(s,p);rows.push([name,t,activationTime??'未啟動',NAMES[p],m.count,m.stopped,m.arrivals,m.longest.toFixed(1),m.red.toFixed(1),averageWait(s).toFixed(1),s.maxWait.toFixed(1),s.passed,s.rightAlertSeconds.toFixed(1),averageBranchWait(s).toFixed(1),`右方 ${fixedGreen[6]} 秒／左方 ${fixedGreen[3]} 秒／支線 ${fixedGreen[0]} 秒`]);}
