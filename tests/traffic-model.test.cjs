@@ -20,7 +20,7 @@ function setup(count=50,mode='manual',timing=defaultTiming){
   };
  }
  const context={document:{getElementById:element,addEventListener(){},createElement(){return{click(){}}}},performance:{now:()=>0},matchMedia:()=>({matches:false}),devicePixelRatio:1,requestAnimationFrame(){},Blob,URL:{createObjectURL(blob){downloads.push(blob);return 'blob:test'},revokeObjectURL(){}},setTimeout:fn=>fn(),console};vm.createContext(context);
- const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,RIGHT_EXTENSION,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
+ const exportCode=`globalThis.test={reset,activate,tick,initial,enter,advance,add,monitor,chooseNext,sceneCars,signalState,occupied,averageWait,averageBranchWait,downloadRun,render,makeCar,updateRightDetector,RIGHT_ALERT,CAR_W,minGreen,maxGreen,RULES,fixedGreen,TIMINGS,AUTO_RULES,RIGHT_EXTENSION,TRAFFIC,GROUPS,arrivals,dom:$,state:()=>({fixed,smart,t,arrivalIndex,active,activationTime}),setT:n=>{t=n;},setBlocked:value=>{blockedExit=value;},setArrivals:a=>arrivals.splice(0,arrivals.length,...a)};`;
  vm.runInContext(source.replace('reset();requestAnimationFrame(frame);','reset();'+exportCode),context);context.test.downloads=downloads;return context.test;
 }
 function step(a,s,n,automatic=false){for(let i=0;i<Math.round(n/.05);i++)a.advance(s,.05,automatic);}
@@ -151,6 +151,37 @@ for(const timing of ['standard','double','quadruple']){
  assert.equal(s.log[0].code,'cleared');
 }
 console.log('PASS: automatic queue alert, timed engagement and recovery, early release of unused green and blocked exit.');
+
+{
+ const a=setup(7,'auto'), s=empty(a);
+ const threshold=a.RIGHT_ALERT.distance-a.CAR_W/2;
+ const atLine=(speed,stopped)=>({...a.makeCar(threshold),speed,stopped});
+ const detect=n=>{for(let i=0;i<Math.round(n/.05);i++){s.time+=.05;a.updateRightDetector(s,.05,true);}};
+ s.q.right=[atLine(a.TRAFFIC.straightSpeed,false)];
+ detect(10);
+ assert.equal(s.detector.armed,false,'a normally moving vehicle must not trigger');
+ s.q.right=[atLine(a.RIGHT_ALERT.queueSpeed/2,false)];
+ detect(10);
+ assert.equal(s.detector.armed,false,'a lone slowly moving car without a queue must not trigger');
+ s.q.right=[{...atLine(0,true),d:threshold-1}];
+ detect(10);
+ assert.equal(s.detector.armed,false,'stopped vehicle before the warning line must not trigger');
+ s.q.right=[atLine(0,true)];
+ detect(7.95);
+ assert.equal(s.detector.armed,false,'single stopped vehicle must wait eight seconds');
+ detect(.05);
+ assert.equal(s.detector.armed,true,'single stopped vehicle at the warning line triggers after eight seconds');
+ s.q.right=[atLine(a.TRAFFIC.straightSpeed,false)];
+ detect(4.95);
+ assert.equal(s.detector.armed,true,'warning must persist for five seconds after detection stops');
+ detect(.05);
+ assert.equal(s.detector.armed,false,'warning clears after five seconds');
+ s.q.right=[{...atLine(a.RIGHT_ALERT.queueSpeed/2,false),d:threshold-a.TRAFFIC.queueSpacing},atLine(a.RIGHT_ALERT.queueSpeed/2,false)];
+ detect(8);
+ assert.equal(s.detector.armed,true,'a slow queue still triggers after eight seconds');
+}
+console.log('PASS: isolated stopped vehicle, normal and isolated slow passing, line threshold, continuous 8-second trigger and 5-second recovery, slow queue.');
+
 
 {
  const a=setup(),s=empty(a);
