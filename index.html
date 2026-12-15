@@ -19,7 +19,7 @@
 </style></head>
 <body><main>
 <header><div><div class="kicker">科技交警 · T 字路口車流示範</div><h1>右方車隊排太長，紅綠燈怎麼調？</h1><p class="intro">右方車隊持續排到黃線且出口暢通時，可提早結束空等的綠燈，或延長右方綠燈。</p><a class="tl-entry" href="#traffic-learning">查看「發現問題 → 修改 → 驗證」紀錄 ↓</a></div><div class="time">模擬時間<b id="clock">00:00</b></div></header><div class="simulation-actions"><div class="mobile-controls"><button id="mobileActivate" class="primary">切換看自動疏導</button><button id="mobileToggle">暫停</button></div><button type="button" id="finishRun" class="secondary" aria-controls="runComparison">直接看 10 分鐘結果</button></div>
-<div class="layout"><section class="card" aria-label="原有 T 字路口與車輛動畫"><div class="road-top"><span class="badge" id="viewLabel">目前畫面：固定秒數</span><span id="phaseText">支線綠燈</span></div><div class="detector-status" id="detectorStatus"><strong>右方車輛偵測（模擬）</strong><span id="detectorText">監測中</span></div><div class="canvasWrap"><canvas id="c" role="img" aria-label="完整 T 字路口，含左右來車、下方來車、車輛轉彎、斑馬線、紅綠燈和右方車隊警戒線"></canvas></div><div class="canvas-note"><div class="legend"><span><i></i>主線直行車</span><span><i></i>主線轉彎車</span><span><i></i>支線來車</span></div>車隊採縮略顯示：左側顯示前 3 輛、右側前 5 輛，標籤列出其餘車數。後方車輛會陸續補上，後續來車也持續加入。</div><div class="steps"><span><b>①</b>監測車數與停等</span><span><b>②</b>找出可提早換燈的時機</span><span><b>③</b>比較車隊變化</span></div><section class="flow-monitor" aria-labelledby="monitor-title"><div class="monitor-head"><h2 id="monitor-title">路口車流量模擬監測器</h2><span id="monitorMode">固定秒數 · 模擬資料</span></div><p>監測數值跟隨目前畫面。右方警戒線也會計入低速跟車與畫面外的排隊車輛。</p><div class="monitor-scroll"><table><caption class="sr">目前畫面各方向的模擬監測數值</caption><thead><tr><th scope="col">來車方向</th><th scope="col">待通行</th><th scope="col">當下停住</th><th scope="col">近 60 秒到車</th><th scope="col">紅燈停等最久</th></tr></thead><tbody id="monitorRows"></tbody></table></div><p class="monitor-help">待通行含正在接近的車；「紅燈停等」只計停住且未獲綠燈的連續時間。近 60 秒到車不含起始車隊，未滿 60 秒時只計已經過的時間。<span id="timingSummary"></span>車輛直行最高 30 km/h、轉彎最高 18 km/h，同車道最快每 2 秒放行一輛。這些是市區情境的模擬設定。</p><details class="rules"><summary>警戒線到了，什麼時候換燈？</summary><p><strong>警戒線自動疏導：</strong>右方車尾連續 8 秒排到警戒線才準備介入。支線放行至少 12 秒、左方至少 15 秒後，若該方向附近連續 2 秒沒有車要過，才提早換燈。右方原定綠燈用完後，若仍有長車隊且放行未滿 55 秒，每次最多加 3 秒，最多加到 55 秒。左轉出口堵塞，或其他方向有車連續停等達 75 秒時，就停止加秒。4 倍配時的右方綠燈為 100 秒，疏導靠提早結束左方或支線的空綠燈。車隊縮回警戒線內連續 5 秒，後續恢復原定配時。</p><p><strong>手動啟動後的疏導規則：</strong></p><ol><li>先放行最短綠燈：主線 15 秒、支線 12 秒。</li><li>還有車，且別的方向未連續紅燈停等 90 秒：每次延長 3 秒。</li><li>車隊清空，或達綠燈上限（主線 50 秒、支線 30 秒），或另一邊紅燈停等達 90 秒：結束綠燈。</li><li>經 3 秒黃燈、至少 3 秒全紅並確認路口清空，再換邊。等太久的方向優先，其他有車方向輪流放行，無車方向略過。</li></ol><p>90 秒是觸發換邊的門檻，不保證在第 90 秒就變綠燈；還要完成最短綠燈、黃燈與全紅。這些是模擬參數。</p></details><div class="decision-history"><h3>最近的程式判斷</h3><ol id="decisionLog"><li>啟動程式疏導後顯示紀錄。</li></ol></div></section></section>
+<div class="layout"><section class="card" aria-label="原有 T 字路口與車輛動畫"><div class="road-top"><span class="badge" id="viewLabel">目前畫面：固定秒數</span><span id="phaseText">支線綠燈</span></div><div class="detector-status" id="detectorStatus"><strong>右方車輛偵測（模擬）</strong><span id="detectorText">監測中</span></div><div class="canvasWrap"><canvas id="c" role="img" aria-label="完整 T 字路口，含左右來車、下方來車、車輛轉彎、斑馬線、紅綠燈和右方車隊警戒線"></canvas></div><div class="canvas-note"><div class="legend"><span><i></i>主線直行車</span><span><i></i>主線轉彎車</span><span><i></i>支線來車</span></div>車隊採縮略顯示：左側顯示前 3 輛、右側前 5 輛，標籤列出其餘車數。後方車輛會陸續補上，後續來車也持續加入。</div><div class="steps"><span><b>①</b>監測車數與停等</span><span><b>②</b>找出可提早換燈的時機</span><span><b>③</b>比較車隊變化</span></div><section class="flow-monitor" aria-labelledby="monitor-title"><div class="monitor-head"><h2 id="monitor-title">路口車流量模擬監測器</h2><span id="monitorMode">固定秒數 · 模擬資料</span></div><p>監測數值跟隨目前畫面。右方警戒線會計入單獨停住的車輛、低速跟車及畫面外的排隊車輛。</p><div class="monitor-scroll"><table><caption class="sr">目前畫面各方向的模擬監測數值</caption><thead><tr><th scope="col">來車方向</th><th scope="col">待通行</th><th scope="col">當下停住</th><th scope="col">近 60 秒到車</th><th scope="col">紅燈停等最久</th></tr></thead><tbody id="monitorRows"></tbody></table></div><p class="monitor-help">待通行含正在接近的車；「紅燈停等」只計停住且未獲綠燈的連續時間。近 60 秒到車不含起始車隊，未滿 60 秒時只計已經過的時間。<span id="timingSummary"></span>車輛直行最高 30 km/h、轉彎最高 18 km/h，同車道最快每 2 秒放行一輛。這些是市區情境的模擬設定。</p><details class="rules"><summary>警戒線到了，什麼時候換燈？</summary><p><strong>警戒線自動疏導：</strong>右方警戒線持續 8 秒偵測到停住的車輛（即使沒有前車）或低速跟車的車隊，才準備介入。正常速度通過不觸發。支線放行至少 12 秒、左方至少 15 秒後，若該方向附近連續 2 秒沒有車要過，才提早換燈。右方原定綠燈用完後，若仍有長車隊且放行未滿 55 秒，每次最多加 3 秒，最多加到 55 秒。左轉出口堵塞，或其他方向有車連續停等達 75 秒時，就停止加秒。4 倍配時的右方綠燈為 100 秒，疏導靠提早結束左方或支線的空綠燈。連續 5 秒未再偵測到符合條件的車輛，後續恢復原定配時。</p><p><strong>手動啟動後的疏導規則：</strong></p><ol><li>先放行最短綠燈：主線 15 秒、支線 12 秒。</li><li>還有車，且別的方向未連續紅燈停等 90 秒：每次延長 3 秒。</li><li>車隊清空，或達綠燈上限（主線 50 秒、支線 30 秒），或另一邊紅燈停等達 90 秒：結束綠燈。</li><li>經 3 秒黃燈、至少 3 秒全紅並確認路口清空，再換邊。等太久的方向優先，其他有車方向輪流放行，無車方向略過。</li></ol><p>90 秒是觸發換邊的門檻，不保證在第 90 秒就變綠燈；還要完成最短綠燈、黃燈與全紅。這些是模擬參數。</p></details><div class="decision-history"><h3>最近的程式判斷</h3><ol id="decisionLog"><li>啟動程式疏導後顯示紀錄。</li></ol></div></section></section>
 <aside class="card panel"><div class="start"><h2>讓程式幫忙疏導</h2><p>左側直行較少；右側左轉多於直行，約為 2：1。左側顯示前 3 輛、右側前 5 輛，後方車數仍完整計算。</p><div class="speed-row" style="margin-bottom:12px"><label for="initialQueue">主線初始總排隊</label><select id="initialQueue"><option value="7">7 輛</option><option value="20">20 輛</option><option value="40">40 輛</option><option value="50" selected>50 輛</option></select></div><div class="speed-row"><label for="controlMode">疏導方式</label><select id="controlMode"><option value="auto">警戒線自動疏導</option><option value="manual">手動啟動</option></select></div>
 <div class="speed-row timing-row"><label for="signalTiming">原定綠燈<small>右方／左方／支線</small></label><select id="signalTiming"><option value="standard">1 倍｜25／20／25 秒</option><option value="double" selected>2 倍｜50／40／50 秒</option><option value="quadruple">4 倍｜100／80／100 秒</option></select></div>
 <label class="scenario-toggle"><input type="checkbox" id="blockedExit">模擬右方左轉出口堵塞</label>
@@ -171,19 +171,19 @@ function decide(s){
 function updateRightDetector(s,dt,automatic){
  const detector=s.detector;
  const queue=s.q.right;
- const reached=queue.some((car,i)=>i>0
-  &&car.d+CAR_W/2>=RIGHT_ALERT.distance
+ // A stopped vehicle at/beyond the warning line is enough; slow moving vehicles must still be following a queue.
+ const reached=queue.some((car,i)=>car.d+CAR_W/2>=RIGHT_ALERT.distance
   &&car.speed<=RIGHT_ALERT.queueSpeed
-  &&car.d-queue[i-1].d<=TRAFFIC.queueSpacing+2*UNITS_PER_METER);
+  &&(car.stopped||(i>0&&car.d-queue[i-1].d<=TRAFFIC.queueSpacing+2*UNITS_PER_METER)));
  detector.seconds=reached===detector.reached?detector.seconds+dt:dt;
  detector.reached=reached;
  if(reached)s.rightAlertSeconds+=dt;
  if(!detector.armed&&reached&&detector.seconds>=RIGHT_ALERT.trigger-1e-8){
   detector.armed=true;
-  if(automatic)note(s,'detected',`右方車尾已連續 ${RIGHT_ALERT.trigger} 秒到達警戒線，開始檢查是否符合調整號誌的條件。`);
+  if(automatic)note(s,'detected',`右方警戒線已連續 ${RIGHT_ALERT.trigger} 秒偵測到停車或低速車隊，開始檢查是否符合調整號誌的條件。`);
  }else if(detector.armed&&!reached&&detector.seconds>=RIGHT_ALERT.clear-1e-8){
   detector.armed=false;
-  if(automatic)note(s,'cleared','右方車隊已持續縮回警戒線內，後續按原定秒數放行。');
+  if(automatic)note(s,'cleared','右方警戒線已連續 5 秒未偵測到符合條件的車輛，後續按原定秒數放行。');
  }
 }
 function extendRightGreen(s){
@@ -543,19 +543,19 @@ function drawRightWarning(s){
 function detectorMessage(s){
  const {armed,reached,seconds}=s.detector;
  if(armed){
-  if(blockedExit)return '右方車隊過長 · 左轉出口堵塞';
-  if(!reached)return `車尾已縮回 · 確認 ${Math.floor(seconds)}/${RIGHT_ALERT.clear} 秒`;
+  if(blockedExit)return '右方警戒線已觸發 · 左轉出口堵塞';
+  if(!reached)return `警戒線未再偵測到壅塞 · 確認 ${Math.floor(seconds)}/${RIGHT_ALERT.clear} 秒`;
   if(view==='smart'&&autoMode){
    if(s.phase===6){
     if(s.elapsed>=fixedGreen[6]-1e-8&&s.remaining>1e-8)return '右方綠燈延長中';
     return '右方綠燈 · 車隊疏導中';
    }
-   return '右方車隊過長 · 監測其他方向來車';
+   return '右方警戒線已觸發 · 監測其他方向來車';
   }
-  return '右方車隊已持續到達警戒線';
+  return '右方警戒線已持續偵測到停車或低速車隊';
  }
- if(reached)return `車尾到達警戒線 · 確認 ${Math.floor(seconds)}/${RIGHT_ALERT.trigger} 秒`;
- return blockedExit?'車尾在警戒線內 · 左轉出口堵塞':'車尾在警戒線內';
+ if(reached)return `警戒線偵測到停車或低速車隊 · 確認 ${Math.floor(seconds)}/${RIGHT_ALERT.trigger} 秒`;
+ return blockedExit?'警戒線未偵測到壅塞 · 左轉出口堵塞':'警戒線未偵測到壅塞';
 }
 function render(){
  const s=view==='smart'?smart:fixed;resize();remaining=Math.max(0,Math.ceil(s.remaining));cars=sceneCars(s);drawRoad(g);drawSignals(signalState(s),g);drawCars();drawRightWarning(s);drawBacklog(s);
