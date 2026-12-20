@@ -7,7 +7,7 @@ T 字路口科技交警
 
 上下學經過家附近的 T 字路口時，我常看到右方車輛排隊，但支線有時沒有多少車，卻仍然維持原定綠燈時間。我想，如果程式可以知道右方是否持續塞車，就有機會提早換燈，減少車輛等待的時間。
 二、我的 Python 簡化模型
-我請 AI 協助將這個構想整理成符合目前程度的 Python 程式：[traffic_logic_verify_no_import.py](traffic_logic_verify_no_import.py)。
+我請 AI 協助將這個構想整理成符合目前程度的 Python 程式：[traffic_logic_verify.py](traffic_logic_verify.py)。
 
 路口分成右方、左方、支線三個方向，號誌依照右方 → 左方 → 支線 → 右方的順序切換。
 基本設定
