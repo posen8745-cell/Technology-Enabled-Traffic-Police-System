@@ -53,7 +53,6 @@ Python 簡化模型的測試結果
 目前專題仍為模擬，尚未接上實際感測器或交通號誌。未來希望觀察真實路口的車流與配時，再判斷哪些設定需要調整。
 五、相關檔案
 - [index.html](index.html)：AI 協助製作的完整網頁模擬。
-- [traffic_logic_verify_no_import.py](traffic_logic_verify_no_import.py)：不使用 import 或 def 的 Python 簡化車流練習模型。
 - [traffic_logic_verify.py](traffic_logic_verify.py)：原本使用亂數來車的簡化模型。
 - [validation-results.json](validation-results.json)：完整網頁模擬紀錄。
 - [traffic-model.test.cjs](tests/traffic-model.test.cjs)：完整網頁模型的測試程式。
